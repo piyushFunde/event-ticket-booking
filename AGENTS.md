@@ -12,10 +12,18 @@ Use the original Incubyte assessment to establish requirements and the revised H
 
 On Windows, select Python 3.14 explicitly with `py -3.14 -m venv .venv` when setting up the backend environment. Verify dependency support for Python 3.14.10 before installing packages.
 
+## Git attribution
+
+Apply these rules in every development phase.
+
+- Keep the project owner's personal Git name and email as the primary commit author.
+- For every Codex-assisted commit, include exactly one `Co-authored-by: Codex <noreply@openai.com>` trailer. Never use `AI@users.noreply.github.com` because GitHub associates it with an unrelated user.
+- Credit only people and tools that contributed to that commit. Describe each AI tool's actual contribution in the commit body, including planning, implementation, testing, debugging, documentation, or refactoring as applicable. If another AI tool contributed, include its accurate co-author trailer.
+- Leave exactly two empty lines between the commit body and the first co-author trailer. Keep multiple trailers together. Use `git commit --cleanup=verbatim -F <message-file>` to preserve the spacing.
+- Before every push, inspect the author and full stored message of every outgoing commit. Verify the contribution descriptions, trailer names and addresses, and blank lines. Preserve existing Git history and never force-push.
+
 ## AI transparency
 
 - Keep the README section titled exactly "My AI Usage" current. Identify the tools actually used and their specific contributions.
-- For each AI-assisted commit, describe the assistance in planning, implementation, testing, debugging, documentation, or refactoring. Include a co-author trailer for each tool that actually contributed to that commit. When Codex contributes, use `Co-authored-by: Codex <codex@ai.invalid>`. Avoid GitHub noreply addresses associated with unrelated accounts.
-- Leave two empty lines between the message body and the first co-author trailer. Keep multiple trailers together. Use `git commit --cleanup=verbatim -F <message-file>` to preserve the spacing.
 - Preserve every complete assessment-related AI conversation in the root `prompts/` directory in its original export or saved format, or record a permitted public share link there. If native export or storage is unavailable, save the complete conversation in a file identifying the tool.
 - Never summarize, edit, convert, or manufacture conversation histories. Redactions are limited to credentials, personal information, and local file paths. Describe preservation status accurately and keep final test reports trackable.
