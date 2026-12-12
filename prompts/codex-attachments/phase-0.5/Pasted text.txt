@@ -1,0 +1,229 @@
+# Phase 0.4 Finalization and Phase 0.5 — Database Connectivity and Migration Infrastructure
+
+## Context
+
+Project: Incubyte Event Ticket Booking System.
+
+Phase 0.4 has passed preliminary review.
+
+Current verified environment:
+
+- Python 3.14.10
+- FastAPI and development dependencies installed
+- Docker Engine running
+- PostgreSQL 17.12
+- PostgreSQL host: 127.0.0.1
+- PostgreSQL port: 5433
+- Persistent named Docker volume
+- Database connectivity and restart persistence verified
+- Phase 0.3 committed and pushed
+- Phase 0.4 remains unstaged and uncommitted
+
+Read AGENTS.md and README.md before making changes.
+
+Follow the original assessment, revised architecture baseline, genuine TDD practices and mandatory AI usage policy.
+
+## Part A — Finalize Phase 0.4
+
+1. Inspect Git status and existing changes.
+2. Review compose.yaml, .env.example and README.md.
+3. Verify that PostgreSQL is healthy.
+4. Verify localhost-only port binding and persistent storage.
+5. Confirm that real credentials are excluded from Git.
+6. Review staged changes before committing.
+7. Run git diff --cached --check.
+8. Preserve available native AI conversation history.
+9. Commit the verified infrastructure changes.
+
+Commit message:
+
+chore: configure persistent PostgreSQL development database
+
+Configure a pinned PostgreSQL container with persistent storage,
+health checks, environment-based configuration and local connectivity.
+Verify database persistence across container restarts.
+
+Include the applicable AI co-author trailers following AGENTS.md, including:
+
+Co-authored-by: Codex <noreply@openai.com>
+
+Preserve two empty lines before the co-author trailers.
+
+Accurately attribute other AI assistance where applicable. Never use the generic AI email that previously caused unrelated GitHub contributor attribution.
+
+Push the verified commit to origin/main without force-pushing.
+
+Do not publish private AI histories or assessment attachments without approval.
+
+Verify the local and remote commit hashes.
+
+## Part B — Phase 0.5: Database infrastructure
+
+### Task 1 — Install database dependencies
+
+Introduce only the required packages:
+
+- SQLAlchemy 2.x
+- Alembic
+- Psycopg 3 with an appropriate binary distribution
+- Pydantic Settings
+
+Verify compatibility with Python 3.14.10 before installation.
+
+Update pyproject.toml and the existing dependency constraints.
+
+Preserve reproducibility.
+
+Do not silently downgrade Python or introduce additional database frameworks.
+
+Run pip check and verify the installed versions.
+
+### Task 2 — Environment configuration
+
+Establish a minimal, typed application settings module.
+
+Requirements:
+
+- Load database configuration from environment variables.
+- Support the current PostgreSQL connection on port 5433.
+- Keep credentials outside source code.
+- Ensure predictable configuration loading regardless of the documented startup directory.
+- Fail clearly when required configuration is missing.
+- Do not print database passwords or full credential-bearing connection URLs.
+
+Use a PostgreSQL connection URL compatible with SQLAlchemy and Psycopg 3.
+
+Avoid duplicating configuration values unnecessarily.
+
+### Task 3 — SQLAlchemy infrastructure
+
+Introduce minimal database infrastructure containing:
+
+- SQLAlchemy engine configuration.
+- Declarative Base.
+- Session factory.
+- Request-scoped session dependency.
+- Reliable session cleanup.
+- Explicit transaction ownership.
+
+Use synchronous SQLAlchemy as specified by the revised HLD/LLD.
+
+Do not automatically commit inside repository methods or generic session helpers.
+
+Business use cases will own their transaction boundaries.
+
+Avoid global shared database sessions.
+
+Do not introduce repository abstractions until actual requirements justify them.
+
+### Task 4 — Separate testing database
+
+Prepare a dedicated PostgreSQL test database or an equally isolated database configuration.
+
+Requirements:
+
+- Application integration tests must never operate on development data.
+- Use real PostgreSQL for future transaction and concurrency tests.
+- Use independent database sessions for concurrent requests.
+- Document test database configuration.
+- Add safeguards against accidentally running destructive test cleanup on the development database.
+- Keep test credentials outside Git.
+
+Do not substitute SQLite for PostgreSQL integration tests.
+
+### Task 5 — Configure Alembic
+
+Initialize Alembic migration infrastructure.
+
+Requirements:
+
+- Connect Alembic to application configuration.
+- Configure SQLAlchemy Base metadata.
+- Keep credentials out of alembic.ini.
+- Ensure migration commands operate on the intended database.
+- Document how future migrations will be created and applied.
+
+Do not create users, events or bookings tables yet.
+
+Do not create artificial empty migrations merely to demonstrate migration functionality.
+
+The first business schema migration should be introduced alongside a genuine failing assessment-defined test.
+
+### Task 6 — Verification
+
+Execute and report actual results for:
+
+- Dependency installation and pip check.
+- SQLAlchemy database connectivity.
+- SELECT 1 through SQLAlchemy.
+- Connection to the isolated test database.
+- Session creation and cleanup.
+- Alembic configuration and connectivity.
+- Ruff linting.
+- Ruff formatting checks.
+- Git ignore verification for credentials and virtual environments.
+
+Clearly distinguish infrastructure verification from application tests.
+
+Do not claim application test coverage when no business tests exist.
+
+### Task 7 — Documentation
+
+Update README.md with:
+
+- SQLAlchemy and Alembic setup.
+- Database connection configuration.
+- Development and test database separation.
+- Migration commands.
+- Verification commands.
+- Current development status.
+- Actual AI assistance under My AI Usage.
+
+Explain the difference between SQLAlchemy, Psycopg, Alembic and PostgreSQL in straightforward language, using Spring Boot equivalents where helpful.
+
+## Mandatory engineering requirements
+
+- Clean Code.
+- SOLID where appropriate.
+- KISS, DRY and YAGNI.
+- Evolutionary design.
+- Explicit transaction management.
+- Genuine TDD for application behavior.
+- No code dumping.
+- No unnecessary abstractions.
+- No fabricated results.
+- Complete AI conversation preservation.
+- Correct AI attribution on every assisted commit.
+
+## Restrictions
+
+- Do not implement registration or login.
+- Do not implement JWT authentication.
+- Do not create users, events or bookings models.
+- Do not implement REST endpoints.
+- Do not initialize the React frontend yet.
+- Do not introduce unnecessary database infrastructure.
+- Do not rewrite Git history.
+- Do not commit or push Phase 0.5 until reviewed.
+
+## Final report
+
+Provide:
+
+1. Phase 0.4 commit hash and push result.
+2. Files created or modified in Phase 0.5.
+3. Installed package versions.
+4. Database configuration explanation.
+5. Actual database connection results.
+6. Development and test database isolation verification.
+7. Alembic verification results.
+8. Ruff verification results.
+9. Final folder structure.
+10. Git status and diff summary.
+11. AI compliance and conversation preservation status.
+12. Missing assessment reference documents.
+13. Remaining blockers.
+14. Proposed Phase 0.5 commit message.
+15. Important concepts I should understand for the interview.
+
+Stop after Phase 0.5 and wait for review.

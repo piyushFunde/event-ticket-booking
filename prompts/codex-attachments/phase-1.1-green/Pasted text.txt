@@ -1,0 +1,261 @@
+# Phase 1.1 — User Registration: GREEN Stage
+
+## Context
+
+The first genuine RED cycle has been reviewed and accepted.
+
+Current branch:
+feature/user-registration
+
+Existing RED commit:
+01703fc5c05ce12f70f09f7cce6cd0f816221c56
+
+Observed test result:
+Expected HTTP 201 but received HTTP 404 because the registration route does not exist.
+
+All five infrastructure tests passed.
+
+Continue from the existing branch and commit history. Do not recreate or rewrite the RED commit.
+
+Read AGENTS.md and README.md before making changes.
+
+The original Incubyte assessment is authoritative. The revised HLD/LLD is the evolutionary architecture baseline.
+
+Verify both reference documents if available. Report missing documents honestly.
+
+## Objective
+
+Implement the minimum complete and secure user registration functionality necessary to make the existing RED test pass.
+
+Required endpoint:
+
+POST /api/auth/register
+
+Successful response:
+- HTTP 201 Created
+- id: valid UUID
+- email: registered email
+- role: user
+
+Never return passwords or password hashes.
+
+## Task 1 — Verify the existing RED stage
+
+- Inspect Git status and recent commits.
+- Confirm the correct feature branch.
+- Review the existing registration acceptance test.
+- Execute the test again.
+- Confirm that it fails for the expected 404 versus 201 reason.
+- Verify that the five infrastructure tests remain green.
+- Do not modify the existing test merely to obtain a passing result.
+
+## Task 2 — Introduce necessary dependencies
+
+Introduce only the dependencies necessary for registration:
+
+- Argon2-cffi for secure Argon2id password hashing.
+- Email validation support if required by the selected Pydantic schema.
+
+Verify compatibility with Python 3.14.10.
+
+Update pyproject.toml and the dependency constraints reproducibly.
+
+Run pip check.
+
+Do not introduce PyJWT or unrelated dependencies yet.
+
+## Task 3 — Create the user model
+
+Create a minimal SQLAlchemy User model consistent with the revised design.
+
+Required fields:
+
+- id: UUID primary key.
+- email_key: unique normalized email.
+- password_hash: securely hashed password.
+- role: non-null, default user.
+
+Use a database constraint to restrict roles to user or admin.
+
+Ensure required fields are non-null.
+
+Do not introduce unnecessary fields, relationships or abstractions.
+
+Public registration must never create an administrator.
+
+## Task 4 — Create the first real Alembic migration
+
+Create a migration for the users table.
+
+The migration must include:
+
+- UUID primary key.
+- Unique email constraint.
+- Required non-null fields.
+- Role constraint.
+- Appropriate downgrade behaviour.
+
+Review the generated migration before executing it.
+
+Apply the migration to the isolated PostgreSQL test database using the existing explicit target safeguards.
+
+Never perform destructive operations on the development database.
+
+Verify the actual resulting database schema.
+
+## Task 5 — Implement registration schemas
+
+Create focused Pydantic request and response models.
+
+Registration request:
+- email
+- password
+
+Registration response:
+- id
+- email
+- role
+
+Prevent password and password_hash exposure.
+
+Use lowercase user as the selected serialized role convention.
+
+Keep validation simple and secure.
+
+Reject unexpected request fields such as role rather than allowing public privilege assignment.
+
+Document any password validation policy not explicitly required by the original assessment.
+
+## Task 6 — Implement password hashing
+
+Use Argon2id through the maintained Argon2-cffi library.
+
+Requirements:
+
+- Never store plaintext passwords.
+- Use the library's secure password hashing and salt handling.
+- Never log passwords.
+- Avoid custom cryptographic implementations.
+
+Explain password hashing and why it differs from encryption.
+
+## Task 7 — Implement registration functionality
+
+Create the minimum registration service and FastAPI router.
+
+Responsibilities:
+
+- Receive validated registration input.
+- Normalize the email.
+- Hash the password.
+- Create a normal user.
+- Persist the record using the request-scoped SQLAlchemy session.
+- Commit successfully before returning HTTP 201.
+- Return only the public response fields.
+- Roll back the transaction on failure.
+
+Follow the existing transaction ownership convention.
+
+Keep HTTP concerns separate from registration and persistence logic.
+
+Use straightforward code. Avoid generic repositories, unnecessary interfaces, factories or design patterns.
+
+Do not implement unrelated authentication features.
+
+## Task 8 — Execute GREEN verification
+
+Run the unchanged original registration acceptance test.
+
+Verify that it now passes.
+
+Run the full existing test suite.
+
+Run Ruff linting and formatting checks.
+
+Run pip check.
+
+Verify that the returned user is actually stored in the isolated PostgreSQL test database and that the stored password is an Argon2id hash.
+
+Treat these database checks as implementation verification. Add permanent regression tests for persistence and password hashing in subsequent TDD cycles.
+
+Introduce safe test-data cleanup where needed so successful registration tests do not accumulate uncontrolled records.
+
+Investigate the reported HTTPX deprecation warning. Report its exact cause and whether corrective action is necessary.
+
+Do not hide warnings without understanding them.
+
+## Task 9 — Documentation and AI transparency
+
+Update README.md with actual development progress and AI usage.
+
+Document the registration endpoint and migration commands as appropriate.
+
+Preserve complete native AI conversation histories according to Incubyte's policy.
+
+Do not summarize, rewrite or fabricate conversation history.
+
+Keep private records local until publication is approved.
+
+Follow the established co-author convention and accurately attribute all applicable AI assistance.
+
+## Task 10 — Create the GREEN commit
+
+Only commit after the original RED test and existing tests pass.
+
+Commit message:
+
+feat: implement secure user registration
+
+Implement the minimum registration behaviour required by the
+acceptance test using PostgreSQL persistence and Argon2id
+password hashing.
+
+Record the actual AI assistance in the commit message.
+
+Include the established Codex trailer:
+
+Co-authored-by: Codex <noreply@openai.com>
+
+Follow the assessment's applicable AI attribution rules.
+
+Preserve two empty lines before the co-author trailers.
+
+Do not amend or squash the RED commit.
+
+Do not push or merge the feature branch yet.
+
+## Restrictions
+
+- Do not implement login.
+- Do not implement JWT.
+- Do not implement event management.
+- Do not implement booking or cancellation.
+- Do not generate the entire authentication module.
+- Do not add unnecessary abstractions.
+- Do not rewrite Git history.
+- Do not fabricate tests or results.
+- Do not proceed to the next RED cycle.
+- Do not perform unnecessary refactoring merely to create a refactor commit.
+
+## Final report
+
+Provide:
+
+1. Existing RED test verification.
+2. New dependencies and versions.
+3. Files created or modified.
+4. Complete code for the user model, registration schemas, registration service, router and migration.
+5. Explanation of the request lifecycle.
+6. Actual GREEN test output.
+7. Full test suite results.
+8. Database persistence and password hashing verification.
+9. Test cleanup strategy.
+10. HTTPX warning investigation.
+11. Ruff and dependency verification results.
+12. GREEN commit hash and full commit message.
+13. Git status.
+14. AI usage and conversation preservation status.
+15. Remaining blockers and assumptions.
+16. Important interview concepts.
+
+Stop after completing the GREEN stage and wait for review.

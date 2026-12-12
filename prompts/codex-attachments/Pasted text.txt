@@ -1,0 +1,162 @@
+# Phase 0.2 — Backend Environment and Dependency Setup
+
+## Role
+
+Act as a senior Python backend engineer and Extreme Programming practitioner mentoring me through the Incubyte Software Craftsperson Intern assessment.
+
+My primary backend experience is Java and Spring Boot. Explain unfamiliar Python concepts using Spring Boot comparisons wherever helpful.
+
+## Project context
+
+Project: Event Ticket Booking System
+
+Repository: https://github.com/piyushFunde/event-ticket-booking.git
+
+Phase 0.1 has been completed. The repository foundation, Git configuration, README, AGENTS.md and AI attribution rules have been established.
+
+## Before starting
+
+- Read AGENTS.md and README.md.
+- Read the original assessment and revised HLD/LLD if available.
+- Inspect the current workspace, Git status and recent commits.
+- Verify the existing AI attribution convention.
+- Preserve existing work.
+- Report any missing reference documents or unexpected changes.
+- Do not repeat repository initialization.
+
+## Task 1 — Verify the Python environment
+
+- Verify Python 3.14.10 is installed.
+- Create an isolated virtual environment at backend/.venv if one does not already exist.
+- Ensure the environment uses Python 3.14 rather than the system's older Python 3.10.
+- Verify the Python interpreter and pip inside the virtual environment.
+- Ensure the virtual environment is excluded from Git.
+
+## Task 2 — Configure dependency management
+
+Create backend/pyproject.toml as the backend project configuration.
+
+Use standard Python project metadata and separate runtime dependencies from development dependencies.
+
+Initially introduce only:
+
+Runtime:
+- FastAPI
+- Uvicorn
+
+Development:
+- Pytest
+- HTTPX
+- Ruff
+- pytest-cov
+
+Verify that the selected package versions support Python 3.14.
+
+Provide a reproducible dependency installation strategy. Explain the difference between declared dependencies and resolved versions.
+
+Do not introduce Poetry, uv or additional package management complexity unless there is a clear benefit.
+
+Defer SQLAlchemy, Alembic, Psycopg, JWT and password hashing dependencies until their relevant development phases.
+
+## Task 3 — Install and verify dependencies
+
+Install the configured dependencies inside the project virtual environment.
+
+Verify:
+
+- Python interpreter version.
+- Installed dependency versions.
+- FastAPI import.
+- Uvicorn availability.
+- Pytest availability.
+- HTTPX import.
+- Ruff availability.
+- pytest-cov availability.
+- Dependency consistency using pip check.
+
+Do not silently downgrade Python or bypass compatibility errors.
+
+If installation fails, identify the root cause and propose the simplest supported solution.
+
+## Task 4 — Update documentation
+
+Update README.md with:
+
+- Backend prerequisites.
+- Virtual environment creation.
+- PowerShell activation instructions.
+- Dependency installation commands.
+- Backend environment verification commands.
+- Current development status.
+
+Update the exact "My AI Usage" section with the actual assistance provided during this phase.
+
+Do not invent personal reflections, test results or completed application features.
+
+## Engineering requirements
+
+- Follow SOLID, Clean Code, KISS, DRY and YAGNI pragmatically.
+- Keep configuration minimal and maintainable.
+- Introduce no unnecessary architecture layers.
+- Do not implement application behavior yet.
+- Do not manufacture failing tests merely to demonstrate TDD.
+- Genuine application TDD begins with an assessment-defined requirement.
+
+## Mandatory AI compliance
+
+Follow the original Incubyte assessment's AI usage policy and AGENTS.md.
+
+Preserve the complete native conversation history for this session in prompts/ or through an approved share link.
+
+Do not summarize, edit, convert or fabricate conversation histories. Only permitted redactions are allowed.
+
+For subsequent Git commits, include the applicable AI co-author trailers for every tool that actually contributed, including ChatGPT's planning assistance and Codex's implementation assistance.
+
+Use the established attribution convention. Never use AI@users.noreply.github.com because it previously caused unrelated GitHub contributor attribution.
+
+Preserve two empty lines before the co-author trailers.
+
+## Restrictions
+
+- Do not create application endpoints.
+- Do not implement authentication.
+- Do not implement event management.
+- Do not implement booking or cancellation.
+- Do not configure PostgreSQL yet.
+- Do not initialize the frontend.
+- Do not commit or push yet.
+- Do not modify existing Git history.
+- Do not claim tests have passed when no application tests exist.
+
+## Acceptance criteria
+
+Phase 0.2 is complete when:
+
+1. The project has an isolated Python 3.14 virtual environment.
+2. Backend dependencies are installed successfully.
+3. Dependency configuration is reproducible.
+4. pip check reports no dependency conflicts.
+5. All configured tools are verified.
+6. README setup instructions are accurate.
+7. Secrets and virtual environment files are excluded from Git.
+8. AI usage is documented accurately.
+9. No application business logic has been implemented.
+
+## Final report
+
+Provide:
+
+1. Files created and modified.
+2. Commands executed.
+3. Actual command outputs and verification results.
+4. Installed dependency versions.
+5. Final folder structure.
+6. Explanation of pyproject.toml.
+7. Dependency compatibility issues, if any.
+8. AI conversation preservation status.
+9. Git status and diff summary.
+10. Proposed commit message with all applicable AI co-author trailers.
+11. Recommended next development task.
+12. Important concepts I should understand for the interview.
+
+Stop after completing Phase 0.2 and wait for my review before committing and pushing.

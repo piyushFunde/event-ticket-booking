@@ -1,0 +1,213 @@
+# Phase 0.5 Finalization and Phase 1.1 — User Registration Using TDD
+
+## Role
+
+Act as a senior Python backend engineer and Extreme Programming practitioner mentoring me through the Incubyte Software Craftsperson Intern assessment.
+
+Prioritize genuine TDD, software craftsmanship, maintainability, security and simplicity.
+
+My primary backend experience is Java and Spring Boot. Explain important Python and FastAPI concepts so I can defend my implementation during the interview.
+
+## Project context
+
+Project: Event Ticket Booking System.
+
+Repository:
+https://github.com/piyushFunde/event-ticket-booking.git
+
+Current infrastructure:
+- Python 3.14.10
+- FastAPI
+- PostgreSQL 17.12
+- SQLAlchemy
+- Alembic
+- Psycopg
+- Pydantic Settings
+- Pytest
+- Ruff
+- Development database on port 5433
+- Isolated test database on port 5434
+- Five passing infrastructure tests
+
+Read AGENTS.md and README.md.
+
+Read the original Incubyte assessment and revised HLD/LLD.
+
+Treat the original assessment as authoritative. Treat the revised architecture as an evolutionary design baseline.
+
+If the original assessment or revised HLD/LLD remains unavailable, report the limitation before implementing business functionality.
+
+## Part A — Finalize Phase 0.5
+
+1. Inspect all existing Git changes.
+2. Review database configuration, session management, migration infrastructure and test isolation.
+3. Verify that the isolated PostgreSQL test database can be reproduced from a fresh checkout using tracked configuration and documented commands.
+4. Ensure tests cannot accidentally modify development data.
+5. Run the existing five infrastructure tests.
+6. Run Ruff lint and formatting checks.
+7. Run pip check.
+8. Verify that credentials and virtual environments remain excluded from Git.
+9. Confirm there are no unintended changes.
+10. Stage and review only the intended files.
+11. Run git diff --cached --check.
+
+Commit the verified changes using:
+
+chore: configure database connectivity and migration infrastructure
+
+Add synchronous SQLAlchemy sessions, isolated PostgreSQL test settings,
+and explicitly targeted Alembic migrations.
+
+Use the established Codex co-author trailer:
+
+Co-authored-by: Codex <noreply@openai.com>
+
+Accurately attribute any other AI assistance according to the assessment and AGENTS.md.
+
+Preserve two empty lines before the co-author trailers.
+
+Push the verified commit to origin/main without force-pushing.
+
+Do not publish private AI histories or assessment attachments without approval.
+
+Verify local and remote commit hashes.
+
+## Part B — Prepare the first business feature
+
+Feature: User registration.
+
+Required endpoint:
+POST /api/auth/register
+
+Request:
+- email
+- password
+
+Successful response:
+- id
+- email
+- role
+
+Expected HTTP status: 201 Created.
+
+Registration always creates a normal user.
+
+Review the relevant requirements and architecture before making changes.
+
+Introduce only necessary dependencies, such as Argon2-cffi for password hashing and email validation support if required.
+
+Verify Python 3.14 compatibility and update dependency constraints reproducibly.
+
+Create the minimum FastAPI application entry point required for testing.
+
+Do not implement the registration endpoint during the preparation step.
+
+Keep infrastructure and dependency preparation separate from application behavior commits.
+
+## Part C — First genuine RED cycle
+
+Write only the first registration acceptance test.
+
+Scenario:
+A visitor submits a valid email and password to POST /api/auth/register and receives HTTP 201 with a generated ID, email and user role.
+
+Use FastAPI TestClient and the isolated PostgreSQL testing environment.
+
+Execute the new test.
+
+Verify that it fails for the intended reason: registration behavior has not been implemented.
+
+The test must fail on the expected behavior assertion, not because of broken imports, unavailable database infrastructure or invalid configuration.
+
+Run the existing infrastructure tests to ensure they remain green.
+
+Commit the genuine failing test:
+
+test: expect successful user registration
+
+Include applicable AI co-author trailers.
+
+Do not implement the production registration code in this RED commit.
+
+Do not manufacture a failing test retrospectively.
+
+## Part D — Stop for review
+
+After the RED commit, stop.
+
+Do not proceed to the GREEN implementation until I review the failing test.
+
+For later GREEN implementation, the design will require:
+- A users table with UUID primary key.
+- Unique normalized email.
+- Secure Argon2id password hashing.
+- Default user role.
+- A real Alembic migration.
+- Explicit transaction ownership.
+- A registration request schema.
+- A safe response schema.
+- Meaningful error handling.
+
+Introduce these through the actual implementation and subsequent TDD cycles.
+
+Do not generate all registration scenarios or the entire authentication module in advance.
+
+## Engineering requirements
+
+- Genuine Red-Green-Refactor.
+- Clean Code.
+- SOLID where justified.
+- KISS, DRY and YAGNI.
+- Minimal implementation.
+- Feature-based modular architecture.
+- No unnecessary repository or service interfaces.
+- No application-wide shared database sessions.
+- No plaintext password storage.
+- No fabricated test results.
+
+## AI usage policy
+
+Follow Incubyte's mandatory AI policy.
+
+Preserve complete native conversation histories, including all sessions used for the assessment.
+
+Do not summarize, edit, convert or fabricate AI records.
+
+Only redact credentials, personal information and local paths as permitted.
+
+Update the My AI Usage section with actual assistance.
+
+Use the established Codex co-author trailer on assisted commits and accurately acknowledge any other contributing AI tools.
+
+Do not use AI@users.noreply.github.com.
+
+## Restrictions
+
+- Do not implement registration before executing its first failing test.
+- Do not implement login or JWT yet.
+- Do not implement admin authorization yet.
+- Do not implement events or bookings.
+- Do not initialize the complete frontend.
+- Do not rewrite Git history.
+- Do not push a deliberately failing RED branch to main.
+- Do not claim the application is working.
+
+## Final report
+
+Provide:
+1. Phase 0.5 commit hash and push result.
+2. Original assessment and architecture verification status.
+3. Test database reproducibility status.
+4. New dependencies and reasons.
+5. Files created or modified.
+6. First registration test code.
+7. Actual RED test output.
+8. Reason why the test failed.
+9. Existing infrastructure test results.
+10. RED commit hash and full commit message.
+11. Git status.
+12. AI usage and conversation preservation status.
+13. Important interview concepts.
+14. Remaining blockers.
+
+Stop at the genuine RED stage. Wait for my review before implementing the GREEN stage.
