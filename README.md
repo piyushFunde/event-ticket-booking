@@ -70,9 +70,29 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open `backend/htmlcov/index.html` after running from `backend/`. Coverage measures backend source and omits tests, the virtual environment, and generated build and report directories. Coverage is opt-in and has no minimum threshold.
 
+## Local PostgreSQL
+
+Start Docker Desktop with its Linux engine. From the repository root, copy the environment template once if you are setting up a new checkout:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set `POSTGRES_PASSWORD` in the ignored `.env` file to a unique local password before the first start. The example selects database `event_ticket_booking` and user `booking_dev`. PostgreSQL initializes these credentials when it creates the data directory.
+
+```powershell
+docker compose up -d --wait db
+docker compose ps db
+docker compose exec -T db psql -U booking_dev -d event_ticket_booking -Atc "SELECT 1"
+```
+
+The query should print `1`. If you change the example user or database name, use those values with `psql`. Host clients connect to `127.0.0.1:5433` with the password from `.env`. To use a different free host port, set `POSTGRES_PORT` before running Compose.
+
+Compose runs PostgreSQL 17.12 with a `pg_isready` health check. The named volume `postgres_data` stores the cluster at `/var/lib/postgresql/data`. Use `docker compose stop db` to stop it or `docker compose down` to remove the container and keep the volume. Adding `-v` to `down` deletes the volume and its database contents.
+
 ## Current development status
 
-The dependency pins were verified on Windows x64 with Python 3.14.10. Phase 0.3 configures test discovery, linting, formatting, and coverage. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
+The dependency pins were verified on Windows x64 with Python 3.14.10. Test discovery, linting, formatting, and coverage are configured. Phase 0.4 adds the local PostgreSQL service. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
 
 ## My AI Usage
 
@@ -83,3 +103,5 @@ GitHub linked the shared noreply address used during the earlier repository setu
 For Phase 0.2, ChatGPT assisted with the development plan. Codex created the virtual environment, resolved and installed the dependencies, checked all 26 installed dependency versions against the pins, verified the tools and coverage plugin, and documented the setup.
 
 ChatGPT reviewed the Phase 0.2 execution report. For Phase 0.3, Codex configured pytest, Ruff, and coverage and documented how to run each tool.
+
+For Phase 0.4, Codex configured PostgreSQL with Docker Compose and verified an authenticated host connection on Windows. A stored verification marker survived a container restart. Codex removed the marker afterward.
