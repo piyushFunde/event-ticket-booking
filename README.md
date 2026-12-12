@@ -153,6 +153,8 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
+The registration integration suite covers email normalization, missing and invalid fields, password length boundaries, validation-error privacy, and committed Argon2id hashes. Two simultaneous requests for the same normalized email must produce one HTTP 201, one HTTP 409, and one committed account. The concurrency test synchronizes independent PostgreSQL connections immediately before insert.
+
 The project returns HTTP 409 Conflict when a registration repeats a normalized email. The original account keeps its ID, role, and password. This is a project design decision pending verification against the assessment.
 
 Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` and `password`. A successful registration returns HTTP 201 with a UUID `id`, the lowercase email and the role `user`. The database enforces email uniqueness. Extra fields are rejected. The local password policy accepts 15–128 characters with no composition rules. This policy is an implementation choice pending verification against the original assessment and revised HLD/LLD, which were unavailable.
@@ -182,3 +184,5 @@ For GREEN, Codex reproduced that failure, implemented registration and the users
 For Phase 1.2, Codex added a duplicate-registration acceptance test. It passed on its first run against the existing implementation.
 
 For Phase 1.3, Codex added and ran a regression test verifying that a public registration request with `"role": "admin"` returns HTTP 422 and leaves no account for that email in PostgreSQL.
+
+For Phase 1.4, Codex added the validation, persistence, and concurrency tests. All ten new cases passed on first execution against the existing registration implementation.
