@@ -42,3 +42,8 @@ def current_user(
     if user is None:
         raise unauthorized()
     return user
+
+
+def require_admin(user: Annotated[User, Depends(current_user)]) -> None:
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Administrator access required")

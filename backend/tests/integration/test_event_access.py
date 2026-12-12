@@ -195,7 +195,6 @@ def test_event_search_combines_filters_and_excludes_past_events(
 
 def test_offline_admin_provisioning_creates_a_new_account(client, isolate_http_writes):
     from app.provision_admin import provision_admin
-
     from app.registration import EmailAlreadyRegistered, RegistrationRequest
 
     credentials = RegistrationRequest(
