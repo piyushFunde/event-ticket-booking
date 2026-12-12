@@ -30,16 +30,19 @@ class EmailAlreadyRegistered(Exception):
     pass
 
 
-def register(request: RegistrationRequest, session: Session) -> RegisteredUser:
+def create_account(
+    request: RegistrationRequest, session: Session, *, role: Literal["user", "admin"]
+) -> UUID:
     user = User(
         email_key=email_key(request.email),
         password_hash=hasher.hash(request.password.get_secret_value()),
+        role=role,
     )
     try:
         with session.begin():
             session.add(user)
             session.flush()
-            result = RegisteredUser(id=user.id, email=user.email_key, role=user.role)
+            user_id = user.id
     except IntegrityError as exc:
         if (
             isinstance(exc.orig, UniqueViolation)
@@ -47,7 +50,12 @@ def register(request: RegistrationRequest, session: Session) -> RegisteredUser:
         ):
             raise EmailAlreadyRegistered from None
         raise
-    return result
+    return user_id
+
+
+def register(request: RegistrationRequest, session: Session) -> RegisteredUser:
+    user_id = create_account(request, session, role="user")
+    return RegisteredUser(id=user_id, email=email_key(request.email), role="user")
 
 
 @router.post("/api/auth/register", status_code=201)

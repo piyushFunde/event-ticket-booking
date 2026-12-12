@@ -153,6 +153,26 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
+### Authentication and events
+
+Send the login token as an `Authorization: Bearer <token>` header. Event routes verify the signature, expiration and current account in PostgreSQL. Missing or invalid credentials return 401. A signed-in user without the administrator role receives 403 on event writes.
+
+Run `python -m alembic -x target=development upgrade head` from `backend/` to create the event table. An operator with database access can create an administrator by running `python -m app.provision_admin admin@example.com` in an interactive terminal. The command prompts for the password and rejects an existing email. Public registration always creates a regular user.
+
+| Endpoint | Access | Success |
+| --- | --- | --- |
+| `POST /api/events` | Administrator | 201 with the created event |
+| `GET /api/events` | Signed-in user | 200 with upcoming events |
+| `GET /api/events/search` | Signed-in user | 200 with matching upcoming events |
+| `PUT /api/events/{id}` | Administrator | 200 with the replacement event |
+| `DELETE /api/events/{id}` | Administrator | 204 |
+
+Event writes take `code`, `name`, `venue`, `category`, `scheduled_at`, `ticket_price` and `available_seats`. Codes are trimmed and unique, with case preserved. Use a timestamp with a UTC offset and a nonnegative decimal price with up to two fractional digits. Responses represent prices as decimal strings. Duplicate codes return 409, invalid input returns 422 and missing event IDs return 404.
+
+Search combines case-insensitive substring matches for `name`, `venue` and `category` with inclusive `date_from`, `date_to`, `min_price` and `max_price` bounds. Date bounds use timestamps with a UTC offset. Results are ordered by scheduled time and then ID.
+
+These field names, search semantics and hard deletion are project decisions pending verification against the original assessment and revised HLD/LLD. Hard deletion applies to the current event-only schema. Confirm the policy before adding booking references.
+
 Phase 2.1 implements the login endpoint identified in the phase brief. Send JSON with `email` and `password` to `POST /api/auth/login`. Success returns HTTP 200 with `access_token` and `token_type` set to `bearer`. An unknown email and an incorrect password both return HTTP 401 with the same generic error and a `WWW-Authenticate: Bearer` header.
 
 For local setup, generate two independent 32-byte random keys with a secure generator and encode each as 64 hexadecimal digits. Store the development key as `JWT_SIGNING_SECRET` in the ignored root `.env` and the test key as `TEST_JWT_SIGNING_SECRET` in `.env.test`. Both tracked templates leave the values blank. Keep these keys private.
@@ -196,3 +216,5 @@ For Phase 1.4, Codex added the validation, persistence, and concurrency tests. A
 For Phase 2.1, Codex wrote and ran the first login acceptance test. Registration succeeded on isolated PostgreSQL, then login returned HTTP 404 at the assertion expecting 200. The original 18 tests passed separately.
 
 For the login GREEN commit, Codex implemented password verification, JWT signing and separate environment keys. Codex ran the unchanged acceptance test and all 19 tests, verified the signature, claims and invalid-credential responses against isolated PostgreSQL, and checked Ruff, dependencies and Alembic schema drift.
+
+For the deadline sprint, Codex added login regression coverage, reconciled the parallel login merges and implemented the tested bearer authorization, offline administrator provisioning and PostgreSQL event operations. Codex wrote and ran the acceptance cases, verified the test migration and documented the event contract decisions.
