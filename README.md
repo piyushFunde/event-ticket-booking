@@ -153,7 +153,9 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
-The database infrastructure is configured and verified on Windows x64 with Python 3.14.10. Development and test run separate PostgreSQL clusters. The migration history is empty. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
+Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` and `password`. A successful registration returns HTTP 201 with a UUID `id`, the lowercase email and the role `user`. The database enforces email uniqueness. Extra fields are rejected. The local password policy accepts 15–128 characters with no composition rules. This policy is an implementation choice pending verification against the original assessment and revised HLD/LLD, which were unavailable.
+
+Before running registration tests on a new database, run `python -m alembic -x target=test upgrade head` from `backend/`. Registration uses Argon2id with a library-generated salt. Password verification checks a candidate against the stored hash; there is no decryption key.
 
 ## My AI Usage
 
@@ -172,3 +174,5 @@ For Phase 0.5, Codex resolved the database dependencies, configured synchronous 
 For registration preparation, Codex added the FastAPI entry point used by TestClient.
 
 Codex wrote and ran the first registration acceptance test. The request returned HTTP 404 at the assertion expecting 201. The five infrastructure tests passed on the isolated test configuration.
+
+For GREEN, Codex reproduced that failure, implemented registration and the users migration, and verified the unchanged test, committed row, password hash, and test cleanup against isolated PostgreSQL.

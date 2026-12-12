@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.config import DatabaseTarget, load_settings
-from app.database import Base
+from app.users import User
 
 target_name = context.get_x_argument(as_dictionary=True).get("target")
 if target_name not in DatabaseTarget:
@@ -13,13 +13,13 @@ settings = load_settings(DatabaseTarget(target_name))
 
 if context.is_offline_mode():
     context.configure(
-        url=settings.url, target_metadata=Base.metadata, literal_binds=True
+        url=settings.url, target_metadata=User.metadata, literal_binds=True
     )
     with context.begin_transaction():
         context.run_migrations()
 else:
     engine = create_engine(settings.url, poolclass=pool.NullPool, hide_parameters=True)
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=Base.metadata)
+        context.configure(connection=connection, target_metadata=User.metadata)
         with context.begin_transaction():
             context.run_migrations()

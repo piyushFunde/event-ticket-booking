@@ -12,6 +12,8 @@ runtime = [
     "alembic",
     "psycopg[binary]>=3,<4",
     "pydantic-settings",
+    "argon2-cffi",
+    "email-validator",
 ]
 dev = [
     "pytest",
