@@ -9,7 +9,7 @@ from app.users import User
 
 
 def test_login_reports_current_role_for_navigation(isolate_http_writes):
-    data = {"email": f"{uuid4().hex}@example.com", "password": token_urlsafe(24)}
+    data = {"email": f"{uuid4().hex}@example.com", "password": "Aa1!" + token_urlsafe(24)}
     with TestClient(app) as client:
         assert client.post("/api/auth/register", json=data).status_code == 201
         for role in ("user", "admin"):

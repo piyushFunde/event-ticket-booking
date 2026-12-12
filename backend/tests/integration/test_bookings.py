@@ -19,7 +19,7 @@ def new_user(role="user"):
 
 
 def headers(user):
-    return {"Authorization": "Bearer " + access_token(user.id, jwt_settings())}
+    return {"Authorization": "Bearer " + access_token(user.id, user.role, jwt_settings())}
 
 
 def new_event(seats=2):

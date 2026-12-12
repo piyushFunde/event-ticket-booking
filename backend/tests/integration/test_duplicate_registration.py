@@ -10,7 +10,7 @@ from app.users import User
 
 def test_duplicate_registration_preserves_original_account(isolate_http_writes):
     email = f"visitor-{uuid4().hex}@example.com"
-    password = "Original-example-passphrase!"
+    password = "Original-example-passphrase!1"
     with TestClient(app) as client:
         first = client.post(
             "/api/auth/register", json={"email": email, "password": password}
@@ -18,7 +18,7 @@ def test_duplicate_registration_preserves_original_account(isolate_http_writes):
         assert first.status_code == 201
         duplicate = client.post(
             "/api/auth/register",
-            json={"email": email.upper(), "password": "Different-example-passphrase!"},
+            json={"email": email.upper(), "password": "Different-example-passphrase!2"},
         )
 
     assert duplicate.status_code == 409

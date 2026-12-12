@@ -52,13 +52,13 @@ function FiltersPanel({ apply, activeCount }) {
     }
     apply(params.toString());
   }
-  function reset(e) {
+  function reset() {
     setMinPrice("");
     apply("");
   }
   return (
-    <div className="filters-wrap">
-      <form className="filters-top" onSubmit={submit} onReset={reset}>
+    <form className="filters-wrap" onSubmit={submit} onReset={reset}>
+      <div className="filters-top">
         <label className="filter-name">
           Search by name
           <input name="name" type="text" placeholder="Jazz, summit, derby" />
@@ -81,9 +81,9 @@ function FiltersPanel({ apply, activeCount }) {
             Search
           </button>
         </div>
-      </form>
+      </div>
       {open && (
-        <form className="filters-extra" onSubmit={submit} onReset={reset}>
+        <div className="filters-extra">
           <label>
             Venue
             <input name="venue" type="text" placeholder="Any venue" />
@@ -107,9 +107,9 @@ function FiltersPanel({ apply, activeCount }) {
           <div className="filter-extra-actions">
             <button type="reset" className="btn-ghost">Reset filters</button>
           </div>
-        </form>
+        </div>
       )}
-    </div>
+    </form>
   );
 }
 
@@ -403,7 +403,7 @@ export default function Dashboard({ page, api }) {
                           </td>
                           <td className="td-center">{item.tickets}</td>
                           <td className="td-price">{fmt(item.total_price)}</td>
-                          <td className="td-muted">{when(item.booked_at)}</td>
+                          <td className="td-muted">{when(item.created_at)}</td>
                           <td><StatusBadge status={item.status} /></td>
                           <td>
                             {canCancel

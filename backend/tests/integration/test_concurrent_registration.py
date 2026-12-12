@@ -32,7 +32,7 @@ def test_concurrent_registrations_commit_one_account(committed_email, monkeypatc
         with TestClient(app) as client:
             return client.post(
                 "/api/auth/register",
-                json={"email": email, "password": "Concurrent-example-passphrase!"},
+                json={"email": email, "password": "Concurrent-example-passphrase!1"},
             )
 
     with ThreadPoolExecutor(max_workers=2) as pool:

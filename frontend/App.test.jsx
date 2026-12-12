@@ -50,6 +50,7 @@ function start(role = "user", failure = false) {
           tickets: 1,
           unit_price: "10.25",
           total_price: "10.25",
+          created_at: "2026-01-01T12:00:00Z",
         },
       ];
     else if (opts.method !== "GET") data = {};
@@ -88,19 +89,24 @@ test("search, quantity, sold out and purchase", async () => {
   const mock = start();
   await login();
   await screen.findByText("Jazz");
-  expect(screen.queryByText("Admin")).toBeNull();
+  expect(screen.queryByText("Manage events")).toBeNull();
   expect(screen.getByRole("button", { name: "Sold out" }).disabled).toBe(true);
-  fill("Event name", "Jazz");
+  fill("Search by name", "Jazz");
+  await click("Filters");
+  fill("Venue", "Hall");
   await click("Search");
-  await waitFor(() =>
-    expect(mock.mock.calls.at(-1)[0]).toContain("search?name=Jazz"),
-  );
+  await waitFor(() => {
+    const url = mock.mock.calls.at(-1)[0];
+    expect(url).toContain("search?");
+    expect(url).toContain("name=Jazz");
+    expect(url).toContain("venue=Hall");
+  });
   await click("Book tickets");
-  fill("Tickets", "3");
-  expect(screen.getByLabelText("Tickets").validity.valid).toBe(false);
-  fill("Tickets", "2");
+  const plus = document.querySelectorAll("dialog .qty-btn")[1];
+  fireEvent.click(plus);
+  expect(plus.disabled).toBe(true);
   await click("Confirm booking");
-  await screen.findByText("Booking confirmed");
+  await screen.findByText(/Booking confirmed for Jazz/);
 });
 test("inventory conflict", async () => {
   const mock = start();
@@ -120,17 +126,18 @@ test("cancel own booking", async () => {
   await login();
   fireEvent.click(await screen.findByText("My bookings"));
   await click("Cancel booking");
-  await click("Confirm cancellation");
-  await screen.findByText("Booking cancelled");
+  await click("Yes, cancel booking");
+  await screen.findByText(/Booking cancelled/);
 });
 test("administrator adds seats", async () => {
   const mock = start("admin");
   await login();
-  fireEvent.click(await screen.findByText("Admin"));
+  fireEvent.click(await screen.findByText("Manage events"));
   await screen.findByText("Jazz");
   fireEvent.click(screen.getAllByText("Add seats")[0]);
-  fill("Seats", "4");
-  await click("Save");
+  fill("Number of seats to add", "4");
+  const addButtons = screen.getAllByRole("button", { name: "Add seats" });
+  fireEvent.click(addButtons.at(-1));
   await waitFor(() =>
     expect(
       mock.mock.calls.some(

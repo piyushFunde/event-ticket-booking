@@ -6,7 +6,7 @@ import {
   Navigate,
   useNavigate,
 } from "react-router-dom";
-import { Ticket, ArrowRight, LogOut, Eye, EyeOff } from "lucide-react";
+import { Ticket, ArrowRight, Eye, EyeOff } from "lucide-react";
 import Dashboard from "./Dashboard";
 
 function Brand() {
@@ -138,7 +138,11 @@ function Auth({ onLogin, notice }) {
             </button>
           </div>
           {register && <div id="pw-hint" style={{display:"flex",flexDirection:"column",gap:"2px",fontSize:"0.78rem",marginTop:"4px"}} />}
-          {message && <p role="alert">{message}</p>}
+          {message && (
+            <p role="alert" className={message.startsWith("Account created") ? "auth-success" : "auth-error"}>
+              {message}
+            </p>
+          )}
           <button className="btn-primary" style={{width:"100%",marginTop:24,height:48,justifyContent:"center"}} disabled={busy}>
             {busy ? "Please wait…" : register ? "Register" : "Sign in"}
             <ArrowRight size={19} />
@@ -148,7 +152,8 @@ function Auth({ onLogin, notice }) {
             <button
               disabled={busy}
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.closest("form").reset();
                 setRegister(!register);
                 setMessage("");
                 show(false);

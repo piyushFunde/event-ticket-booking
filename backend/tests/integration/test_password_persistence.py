@@ -11,7 +11,7 @@ from app.users import User
 
 
 def test_committed_password_is_an_argon2id_hash(committed_email):
-    password = token_urlsafe(32)
+    password = "Aa1!" + token_urlsafe(28)
     with TestClient(app) as client:
         response = client.post(
             "/api/auth/register", json={"email": committed_email, "password": password}
