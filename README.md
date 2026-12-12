@@ -176,7 +176,7 @@ Open the URL printed by Vite. Its development server forwards `/api` to `http://
 
 Create a regular account with **Create account**. Provision a separate administrator using the interactive command below, sign in and create a future event under **Admin**. Administrators can edit details, add seats and confirm deletion. Regular users can search upcoming events, review the total before booking and cancel eligible tickets under **My bookings**.
 
-The SPA holds the bearer token in memory. Refreshing the page ends the local session. The login response header `X-Account-Role` controls navigation. PostgreSQL remains authoritative for permissions. Dates use the browser's local time, with UTC offsets sent to the API. The UI assumes INR because the API has no currency field.
+The SPA stores the bearer token in `sessionStorage` so refreshing the page preserves the active session until the 15-minute token expires or the user signs out. The login response header `X-Account-Role` controls navigation. PostgreSQL remains authoritative for permissions. Dates use the browser's local time, with UTC offsets sent to the API. The UI assumes INR because the API has no currency field.
 
 From `frontend/`, run `npm test`, `npm run lint` and `npm run build`. The sprint verified six mocked component cases and 43 backend tests. Chrome exercised the live API against isolated PostgreSQL, including inventory conflicts, cancellation and expiry. The sign-in photograph is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
 

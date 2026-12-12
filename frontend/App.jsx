@@ -5,9 +5,11 @@ import {
   NavLink,
   Navigate,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
 import { Ticket, ArrowRight, Eye, EyeOff } from "lucide-react";
 import Dashboard from "./Dashboard";
+import Landing from "./Landing";
 
 function Brand() {
   return (
@@ -42,7 +44,8 @@ async function request(path, method = "GET", body, token) {
 }
 
 function Auth({ onLogin, notice }) {
-  const [register, setRegister] = useState(false),
+  const [params] = useSearchParams();
+  const [register, setRegister] = useState(params.get("mode") === "register"),
     [visible, show] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(notice);
@@ -168,14 +171,40 @@ function Auth({ onLogin, notice }) {
   );
 }
 
+const SESSION_KEY = "seatline_session";
+
+function readSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.token) return null;
+    const payload = parsed.token.split(".")[1];
+    if (payload) {
+      const { exp } = JSON.parse(
+        atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
+      );
+      if (exp && exp * 1000 <= Date.now()) {
+        sessionStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+    }
+    return parsed;
+  } catch {
+    sessionStorage.removeItem(SESSION_KEY);
+    return null;
+  }
+}
+
 export default function App() {
-  const [session, setSession] = useState(null),
+  const [session, setSession] = useState(readSession),
     [notice, setNotice] = useState("");
   const navigate = useNavigate();
   function logout(message = "") {
+    sessionStorage.removeItem(SESSION_KEY);
     setSession(null);
     setNotice(message);
-    navigate("/", { replace: true });
+    navigate(message ? "/login" : "/", { replace: true });
   }
   useEffect(() => {
     if (!session) return;
@@ -192,13 +221,23 @@ export default function App() {
   }, [session]);
   if (!session)
     return (
-      <Auth
-        notice={notice}
-        onLogin={(value) => {
-          setSession(value);
-          navigate("/", { replace: true });
-        }}
-      />
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route
+          path="/login"
+          element={
+            <Auth
+              notice={notice}
+              onLogin={(value) => {
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
+                setSession(value);
+                navigate("/", { replace: true });
+              }}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to={notice ? "/login" : "/"} replace />} />
+      </Routes>
     );
   async function api(...args) {
     const [path, method, body] = args;

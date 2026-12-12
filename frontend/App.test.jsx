@@ -12,6 +12,7 @@ import App from "./App";
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 const event = {
@@ -61,7 +62,7 @@ function start(role = "user", failure = false) {
   });
   vi.stubGlobal("fetch", mock);
   render(
-    <MemoryRouter initialEntries={["/admin"]}>
+    <MemoryRouter initialEntries={["/login"]}>
       <App />
     </MemoryRouter>,
   );
@@ -146,6 +147,35 @@ test("administrator adds seats", async () => {
       ),
     ).toBe(true),
   );
+});
+test("session persists across page refresh and clears on sign out", async () => {
+  sessionStorage.setItem(
+    "seatline_session",
+    JSON.stringify({ token: "sample", role: "user", email: "fan@example.com" }),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify([event]), { status: 200 })),
+  );
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Jazz");
+  await click("Sign out");
+  await screen.findByText("Featured experiences");
+  expect(sessionStorage.getItem("seatline_session")).toBeNull();
+});
+test("landing page navigates to sign in and create account", async () => {
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Featured experiences");
+  fireEvent.click(screen.getByRole("link", { name: /Create account/i }));
+  await screen.findByText("Create your account");
 });
 
 // jsdom has no native modal implementation.
