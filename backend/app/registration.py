@@ -1,18 +1,17 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from argon2 import PasswordHasher
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.credentials import email_key, hasher
 from app.database import get_session
 from app.users import User
 
 router = APIRouter()
-hasher = PasswordHasher()
 
 
 class RegistrationRequest(BaseModel):
@@ -33,7 +32,7 @@ class EmailAlreadyRegistered(Exception):
 
 def register(request: RegistrationRequest, session: Session) -> RegisteredUser:
     user = User(
-        email_key=request.email.lower(),
+        email_key=email_key(request.email),
         password_hash=hasher.hash(request.password.get_secret_value()),
     )
     try:
