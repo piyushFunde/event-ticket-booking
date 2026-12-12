@@ -153,6 +153,8 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
+Phase 2.1 specifies the first login acceptance case. The phase brief identifies `POST /api/auth/login` as required. The project proposes JSON email and password input, HTTP 200 with a non-empty `access_token` and `token_type` of `bearer` on success, and a generic HTTP 401 for invalid credentials in a later cycle. The original assessment and revised HLD/LLD are still unavailable for independent verification.
+
 The registration integration suite covers email normalization, missing and invalid fields, password length boundaries, validation-error privacy, and committed Argon2id hashes. Two simultaneous requests for the same normalized email must produce one HTTP 201, one HTTP 409, and one committed account. The concurrency test synchronizes independent PostgreSQL connections immediately before insert.
 
 The project returns HTTP 409 Conflict when a registration repeats a normalized email. The original account keeps its ID, role, and password. This is a project design decision pending verification against the assessment.
@@ -186,3 +188,5 @@ For Phase 1.2, Codex added a duplicate-registration acceptance test. It passed o
 For Phase 1.3, Codex added and ran a regression test verifying that a public registration request with `"role": "admin"` returns HTTP 422 and leaves no account for that email in PostgreSQL.
 
 For Phase 1.4, Codex added the validation, persistence, and concurrency tests. All ten new cases passed on first execution against the existing registration implementation.
+
+For Phase 2.1, Codex wrote and ran the first login acceptance test. Registration succeeded on isolated PostgreSQL, then login returned HTTP 404 at the assertion expecting 200. The original 18 tests passed separately.
