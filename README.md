@@ -180,3 +180,5 @@ Codex wrote and ran the first registration acceptance test. The request returned
 For GREEN, Codex reproduced that failure, implemented registration and the users migration, and verified the unchanged test, committed row, password hash, and test cleanup against isolated PostgreSQL.
 
 For Phase 1.2, Codex added a duplicate-registration acceptance test. It passed on its first run against the existing implementation.
+
+For Phase 1.3, Codex added and ran a regression test verifying that a public registration request with `"role": "admin"` returns HTTP 422 and leaves no account for that email in PostgreSQL.
