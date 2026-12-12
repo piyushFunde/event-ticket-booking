@@ -168,3 +168,5 @@ ChatGPT reviewed the Phase 0.2 execution report. For Phase 0.3, Codex configured
 For Phase 0.4, Codex configured PostgreSQL with Docker Compose and verified an authenticated host connection on Windows. A stored verification marker survived a container restart. Codex removed the marker afterward.
 
 For Phase 0.5, Codex resolved the database dependencies, configured synchronous sessions and Alembic, and prepared an isolated PostgreSQL test cluster. It checked both cluster identities, ran real database connectivity and rollback checks, and documented the setup.
+
+For registration preparation, Codex added the FastAPI entry point used by TestClient.
