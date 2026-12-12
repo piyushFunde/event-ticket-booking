@@ -19,4 +19,4 @@ def isolate_http_writes(monkeypatch):
                 yield session
 
         monkeypatch.setitem(app.dependency_overrides, get_session, request_session)
-        yield
+        yield owner
