@@ -170,3 +170,5 @@ For Phase 0.4, Codex configured PostgreSQL with Docker Compose and verified an a
 For Phase 0.5, Codex resolved the database dependencies, configured synchronous sessions and Alembic, and prepared an isolated PostgreSQL test cluster. It checked both cluster identities, ran real database connectivity and rollback checks, and documented the setup.
 
 For registration preparation, Codex added the FastAPI entry point used by TestClient.
+
+Codex wrote and ran the first registration acceptance test. The request returned HTTP 404 at the assertion expecting 201. The five infrastructure tests passed on the isolated test configuration.
