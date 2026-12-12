@@ -47,14 +47,39 @@ python -m pytest --help | Select-String -SimpleMatch '--cov-report='
 python -m pip check
 ```
 
+## Backend tests and code quality
+
+From `backend/` with the virtual environment active, run:
+
+```powershell
+python -m pytest
+python -m ruff check .
+python -m ruff format --check .
+python -m ruff format .
+```
+
+Pytest discovers standard test files (`test_*.py` and `*_test.py`) under `tests/`. Put isolated behavior checks in `tests/unit/` and checks that exercise components together in `tests/integration/`. Pass either directory to pytest to run just that group. Importlib mode lets both directories use the same test filenames.
+
+Ruff checks import and statement errors (`E4`, `E7`, `E9`), undefined names and unused imports or variables (`F`), and import ordering (`I`). Two additional rules catch mutable argument defaults (`B006`) and closures that capture a changing loop variable (`B023`). The formatter uses Ruff's defaults. The `--check` command reports formatting differences, and `ruff format .` applies them.
+
+Once application code and tests exist, generate a terminal report with missing line numbers and an HTML report:
+
+```powershell
+python -m pytest --cov --cov-report=term-missing --cov-report=html
+```
+
+Open `backend/htmlcov/index.html` after running from `backend/`. Coverage measures backend source and omits tests, the virtual environment, and generated build and report directories. Coverage is opt-in and has no minimum threshold.
+
 ## Current development status
 
-Phase 0.2 establishes the backend development environment. The dependency checks succeeded on Windows x64 with Python 3.14.10. Application behavior and its tests are pending. The original assessment and revised HLD/LLD were unavailable in the workspace during setup.
+The dependency pins were verified on Windows x64 with Python 3.14.10. Phase 0.3 configures test discovery, linting, formatting, and coverage. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
 
 ## My AI Usage
 
-I used Codex to check the GitHub repository, clone it into the project folder, inspect Git history, and check Docker Engine availability. Codex also drafted the repository layout, ignore rules, README, and project instructions. It checked sample paths with `git check-ignore` to verify that local artifacts are ignored and that conversation histories and test reports can be tracked.
+ChatGPT assisted with the initial architecture review and development planning. I used Codex to check the GitHub repository, clone it into the project folder, inspect Git history, and check Docker Engine availability. Codex also drafted the repository layout, ignore rules, README, and project instructions. It checked sample paths with `git check-ignore` to verify that local artifacts are ignored and that conversation histories and test reports can be tracked.
 
 GitHub linked the shared noreply address used during the earlier repository setup to an unrelated person's account. Future Codex-assisted commits use `Co-authored-by: Codex <noreply@openai.com>` under the project's [Git attribution rules](AGENTS.md#git-attribution).
 
 For Phase 0.2, ChatGPT assisted with the development plan. Codex created the virtual environment, resolved and installed the dependencies, checked all 26 installed dependency versions against the pins, verified the tools and coverage plugin, and documented the setup.
+
+ChatGPT reviewed the Phase 0.2 execution report. For Phase 0.3, Codex configured pytest, Ruff, and coverage and documented how to run each tool.
