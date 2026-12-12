@@ -1,0 +1,60 @@
+import os
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class DatabaseTarget(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+
+
+def active_target() -> DatabaseTarget:
+    return DatabaseTarget(os.environ.get("BOOKING_DB_TARGET", "development"))
+
+
+class DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="POSTGRES_",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    host: str = "127.0.0.1"
+    port: int = Field(ge=1, le=65535)
+    db: str = Field(min_length=1)
+    user: str = Field(min_length=1)
+    password: Annotated[SecretStr, Field(min_length=1)]
+
+    @property
+    def url(self) -> URL:
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.user,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            database=self.db,
+        )
+
+
+def load_settings(target: DatabaseTarget) -> DatabaseSettings:
+    if active_target() == DatabaseTarget.TEST and target != DatabaseTarget.TEST:
+        raise ValueError("A test process cannot select the development database")
+    is_test = target == DatabaseTarget.TEST
+    env_file = PROJECT_ROOT / (".env.test" if is_test else ".env")
+    settings = DatabaseSettings(_env_file=env_file)
+    if is_test and not (
+        settings.db.endswith("_test") and settings.user.endswith("_test")
+    ):
+        raise ValueError("The test database name and user must end in _test")
+    if not is_test and settings.db.endswith("_test"):
+        raise ValueError("Development cannot select a test database")
+    return settings

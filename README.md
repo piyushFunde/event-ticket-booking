@@ -34,7 +34,7 @@ python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group r
 
 The verified environment uses pip 26.2.2. Activation puts this environment's Python first on the current shell's path. If activation is unavailable, use `.\.venv\Scripts\python.exe` in place of `python` for the commands in this section.
 
-The two groups in `pyproject.toml` declare the direct dependencies this service needs. The `runtime` group supplies FastAPI and its ASGI server, Uvicorn. The `dev` group adds tools for HTTP tests, coverage, and linting. Omit `--group dev` for a runtime-only installation. The constraints file pins the exact direct and transitive versions resolved for Windows x64 on Python 3.14.10. A constraint selects a version only when a group or one of its dependencies requests that package.
+The two groups in `pyproject.toml` declare the direct dependencies this service needs. The `runtime` group supplies FastAPI, Uvicorn, database access, settings, and migration tools. The `dev` group adds tools for HTTP tests, coverage, and linting. Omit `--group dev` for a runtime-only installation. The constraints file pins the exact direct and transitive versions resolved for Windows x64 on Python 3.14.10. A constraint selects a version only when a group or one of its dependencies requests that package.
 
 Verify the active interpreter, imports, tools, pytest coverage plugin, and dependency consistency from `backend/`:
 
@@ -90,9 +90,70 @@ The query should print `1`. If you change the example user or database name, use
 
 Compose runs PostgreSQL 17.12 with a `pg_isready` health check. The named volume `postgres_data` stores the cluster at `/var/lib/postgresql/data`. Use `docker compose stop db` to stop it or `docker compose down` to remove the container and keep the volume. Adding `-v` to `down` deletes the volume and its database contents.
 
+### Development and test connections
+
+Both environments use the same Compose definition. The test project has its own PostgreSQL cluster, role, password, and named volume. For a fresh checkout, prepare the ignored test configuration from the repository root:
+
+```powershell
+if (!(Test-Path .env.test)) { Copy-Item .env.test.example .env.test }
+```
+
+Set a separate `POSTGRES_PASSWORD` in `.env.test`. Keep the test database and role names ending in `_test`. Run Compose from the repository root:
+
+```powershell
+docker compose --env-file .env.test -p event-ticket-booking-test up -d --wait db
+```
+
+| Target | Root settings file | Default host port | Database | Role |
+| --- | --- | --- | --- | --- |
+| Development | `.env` | 5433 | `event_ticket_booking` | `booking_dev` |
+| Test | `.env.test` | 5434 | `event_ticket_booking_test` | `booking_test` |
+
+Pydantic Settings reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_PORT` from the selected file. `POSTGRES_HOST` defaults to `127.0.0.1`. Paths are resolved relative to the project; exported environment variables take precedence. Keep project-specific PostgreSQL variables in the two files when switching targets so shell overrides cannot mix their settings.
+
+The application defaults to development. Pytest selects the test target before collecting modules. Test mode rejects development settings and requires the test database and role suffixes. The application builds a `postgresql+psycopg` URL from its individual fields so passwords with URL punctuation can be passed directly.
+
+From `backend/` with the virtual environment active, verify development connectivity and run the infrastructure tests:
+
+```powershell
+@'
+from contextlib import contextmanager
+from sqlalchemy import text
+from app.database import get_session
+
+with contextmanager(get_session)() as session:
+    print(session.scalar(text("SELECT 1")))
+'@ | python -
+python -m pytest -q tests/unit
+python -m pytest -q tests/integration
+```
+
+### Migrations and transaction ownership
+
+PostgreSQL stores the data. Psycopg is the database driver, comparable to the PostgreSQL JDBC driver. SQLAlchemy provides the engine, connection pool, and ORM session; the session fills a role similar to JPA's persistence context. Each request gets a separate synchronous session. The use case owns its transaction, for example with `with session.begin():`. Ending a request closes the session and rolls back outstanding work.
+
+Alembic versions schema changes, much like Flyway. From `backend/`, inspect the selected database and compare it with `Base.metadata`:
+
+```powershell
+python -m alembic -x target=development current
+python -m alembic -x target=test current
+python -m alembic -x target=test check
+```
+
+Once a failing assessment-defined test calls for a schema change, register the model with `Base.metadata` by importing its module in `migrations/env.py`. Generate a candidate revision against an up-to-date development database, review its upgrade and downgrade operations, apply it to test, and run the relevant tests before applying it to development:
+
+```powershell
+python -m alembic -x target=development revision --autogenerate -m "describe the schema change"
+python -m alembic -x target=test upgrade head
+python -m pytest -q tests/integration
+python -m alembic -x target=development upgrade head
+```
+
+From the repository root, use the backend interpreter and add `-c backend/alembic.ini` before `-x`. Connection credentials come from the selected settings file or environment.
+
 ## Current development status
 
-The dependency pins were verified on Windows x64 with Python 3.14.10. Test discovery, linting, formatting, and coverage are configured. Phase 0.4 adds the local PostgreSQL service. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
+The database infrastructure is configured and verified on Windows x64 with Python 3.14.10. Development and test run separate PostgreSQL clusters. The migration history is empty. The original assessment and revised HLD/LLD are still needed to select the first application behavior for TDD.
 
 ## My AI Usage
 
@@ -105,3 +166,5 @@ For Phase 0.2, ChatGPT assisted with the development plan. Codex created the vir
 ChatGPT reviewed the Phase 0.2 execution report. For Phase 0.3, Codex configured pytest, Ruff, and coverage and documented how to run each tool.
 
 For Phase 0.4, Codex configured PostgreSQL with Docker Compose and verified an authenticated host connection on Windows. A stored verification marker survived a container restart. Codex removed the marker afterward.
+
+For Phase 0.5, Codex resolved the database dependencies, configured synchronous sessions and Alembic, and prepared an isolated PostgreSQL test cluster. It checked both cluster identities, ran real database connectivity and rollback checks, and documented the setup.
