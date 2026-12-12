@@ -45,10 +45,10 @@ def authenticate(request: LoginRequest, session: Session) -> User | None:
     return user
 
 
-def access_token(user_id: UUID, settings: JwtSettings) -> str:
+def access_token(user_id: UUID, role: str, settings: JwtSettings) -> str:
     now = datetime.now(UTC)
     return jwt.encode(
-        {"sub": str(user_id), "iat": now, "exp": now + timedelta(minutes=15)},
+        {"sub": str(user_id), "role": role, "iat": now, "exp": now + timedelta(minutes=15)},
         bytes.fromhex(settings.signing_secret.get_secret_value()),
         algorithm="HS256",
     )
@@ -69,4 +69,4 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     response.headers["X-Account-Role"] = user.role
-    return LoginResponse(access_token=access_token(user.id, settings))
+    return LoginResponse(access_token=access_token(user.id, user.role, settings))

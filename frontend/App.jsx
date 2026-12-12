@@ -139,7 +139,7 @@ function Auth({ onLogin, notice }) {
           </div>
           {register && <div id="pw-hint" style={{display:"flex",flexDirection:"column",gap:"2px",fontSize:"0.78rem",marginTop:"4px"}} />}
           {message && <p role="alert">{message}</p>}
-          <button className="primary w-full mt-6" disabled={busy}>
+          <button className="btn-primary" style={{width:"100%",marginTop:24,height:48,justifyContent:"center"}} disabled={busy}>
             {busy ? "Please wait…" : register ? "Register" : "Sign in"}
             <ArrowRight size={19} />
           </button>
@@ -205,7 +205,15 @@ export default function App() {
     }
   }
   const pages = { "/": "Events", "/bookings": "My bookings" };
-  if (session.role === "admin") pages["/admin"] = "Admin";
+  // role from header; fall back to JWT claim if header was null
+  const roleFromJwt = (() => {
+    try {
+      const payload = session.token.split(".")[1];
+      return JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))).role;
+    } catch { return null; }
+  })();
+  const isAdmin = session.role === "admin" || roleFromJwt === "admin";
+  if (isAdmin) pages["/admin"] = "Manage events";
   return (
     <>
       <header>
@@ -217,10 +225,10 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
-        <button onClick={() => logout()}>
-          <LogOut size={18} />
-          Sign out
-        </button>
+        <div className="header-right">
+          {isAdmin && <span className="admin-badge">Admin</span>}
+          <button className="signout-btn" onClick={() => logout()}>Sign out</button>
+        </div>
       </header>
       <Routes>
         {Object.entries(pages).map(([url, title]) => (
