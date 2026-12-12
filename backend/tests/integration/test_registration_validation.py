@@ -1,0 +1,58 @@
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.main import app
+from app.users import User
+
+
+def test_registration_normalizes_email(isolate_http_writes):
+    email = f"visitor-{uuid4().hex}@example.com"
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/auth/register",
+            json={"email": f"  {email.upper()}  ", "password": "Example-passphrase!"},
+        )
+    assert response.status_code == 201
+    assert response.json()["email"] == email
+    assert isolate_http_writes.scalar(select(User.id).where(User.email_key == email))
+
+
+@pytest.mark.parametrize(
+    "invalid", ["malformed-email", "missing-email", "missing-password"]
+)
+def test_invalid_registration_creates_no_account(invalid, isolate_http_writes):
+    password = "Private-" + uuid4().hex
+    body = {"email": f"{uuid4().hex}@example.com", "password": password}
+    if invalid == "malformed-email":
+        body["email"] = f"invalid-{uuid4().hex}"
+    elif invalid == "missing-email":
+        del body["email"]
+    else:
+        del body["password"]
+
+    count_users = select(func.count()).select_from(User)
+    before = isolate_http_writes.scalar(count_users)
+    with TestClient(app) as client:
+        response = client.post("/api/auth/register", json=body)
+    assert response.status_code == 422
+    assert password not in response.text
+    assert isolate_http_writes.scalar(count_users) == before
+
+
+@pytest.mark.parametrize(
+    ("length", "status"), [(14, 422), (15, 201), (128, 201), (129, 422)]
+)
+def test_password_length_boundaries(length, status, isolate_http_writes):
+    email = f"{uuid4().hex}@example.com"
+    password = "x" * length
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/auth/register", json={"email": email, "password": password}
+        )
+    assert response.status_code == status
+    assert password not in response.text
+    account = isolate_http_writes.scalar(select(User.id).where(User.email_key == email))
+    assert (account is not None) == (status == 201)
