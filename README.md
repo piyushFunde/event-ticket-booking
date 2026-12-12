@@ -153,6 +153,33 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
+### Run Seatline locally
+
+Use Node.js 22.17 and npm 10.9, Python 3.14.10 and Docker Desktop. Complete the backend dependency and root `.env` setup described above, including the JWT key below. From the repository root in PowerShell, run
+
+```powershell
+docker compose up -d --wait db
+Set-Location backend
+.\.venv\Scripts\python -m alembic -x target=development upgrade head
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal from the repository root, run
+
+```powershell
+Set-Location frontend
+npm ci --legacy-peer-deps
+npm run dev
+```
+
+Open the URL printed by Vite. Its development server forwards `/api` to `http://127.0.0.1:8000`. Set `$env:API_TARGET` before starting Vite to select another trusted backend. A built SPA needs same-origin routing for `/api` and an index fallback for client routes. Keep secrets exclusively on the server.
+
+Create a regular account with **Create account**. Provision a separate administrator using the interactive command below, sign in and create a future event under **Admin**. Administrators can edit details, add seats and confirm deletion. Regular users can search upcoming events, review the total before booking and cancel eligible tickets under **My bookings**.
+
+The SPA holds the bearer token in memory. Refreshing the page ends the local session. The login response header `X-Account-Role` controls navigation. PostgreSQL remains authoritative for permissions. Dates use the browser's local time, with UTC offsets sent to the API. The UI assumes INR because the API has no currency field.
+
+From `frontend/`, run `npm test`, `npm run lint` and `npm run build`. The sprint verified six mocked component cases and 43 backend tests. Chrome exercised the live API against isolated PostgreSQL, including inventory conflicts, cancellation and expiry. The sign-in photograph is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
+
 ### Authentication and events
 
 Send the login token as an `Authorization: Bearer <token>` header. Event routes verify the signature, expiration and current account in PostgreSQL. Missing or invalid credentials return 401. A signed-in user without the administrator role receives 403 on event writes.
@@ -203,6 +230,8 @@ Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` 
 Before running registration tests on a new database, run `python -m alembic -x target=test upgrade head` from `backend/`. Registration uses Argon2id with a library-generated salt. Password verification checks a candidate against the stored hash; there is no decryption key.
 
 ## My AI Usage
+
+Codex implemented the React interface, Vite proxy, role response header and mocked component tests. Codex ran the backend regression suite, exercised the SPA with Chrome at three viewport widths and documented the local workflow.
 
 ChatGPT assisted with the initial architecture review and development planning. I used Codex to check the GitHub repository, clone it into the project folder, inspect Git history, and check Docker Engine availability. Codex also drafted the repository layout, ignore rules, README, and project instructions. It checked sample paths with `git check-ignore` to verify that local artifacts are ignored and that conversation histories and test reports can be tracked.
 

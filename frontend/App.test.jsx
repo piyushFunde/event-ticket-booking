@@ -140,3 +140,8 @@ test("administrator adds seats", async () => {
     ).toBe(true),
   );
 });
+
+// jsdom has no native modal implementation.
+HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute("open", "");
+};
