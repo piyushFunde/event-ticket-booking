@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.bookings import router as bookings_router
 from app.events import router as events_router
 from app.login import router as login_router
 from app.registration import router as registration_router
@@ -10,6 +11,7 @@ app = FastAPI()
 app.include_router(registration_router)
 app.include_router(login_router)
 app.include_router(events_router)
+app.include_router(bookings_router)
 
 
 @app.exception_handler(RequestValidationError)

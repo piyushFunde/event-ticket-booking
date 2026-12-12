@@ -171,7 +171,22 @@ Event writes take `code`, `name`, `venue`, `category`, `scheduled_at`, `ticket_p
 
 Search combines case-insensitive substring matches for `name`, `venue` and `category` with inclusive `date_from`, `date_to`, `min_price` and `max_price` bounds. Date bounds use timestamps with a UTC offset. Results are ordered by scheduled time and then ID.
 
-These field names, search semantics and hard deletion are project decisions pending verification against the original assessment and revised HLD/LLD. Hard deletion applies to the current event-only schema. Confirm the policy before adding booking references.
+### Booking and inventory
+
+Apply migration `5e0fadd966d0` with the upgrade command above. Use a bearer token for every request and replace the example IDs with UUIDs.
+
+| Request | JSON body | Success |
+| --- | --- | --- |
+| `POST /api/events/{id}/book` | `{"tickets": 2}` | 201 with the confirmed booking |
+| `GET /api/bookings/me` | None | 200 with the caller's booking history |
+| `POST /api/bookings/{id}/cancel` | None | 200 with the cancelled booking |
+| `POST /api/events/{id}/add-seats` | `{"seats": 50}` | 200 with the updated event, administrators only |
+
+Quantities must be positive JSON integers. Each booking snapshots the event code, name, venue, scheduled time and decimal unit and total prices. The current event start time governs booking and cancellation. Only the owner can cancel. A missing or unowned booking returns 404. Insufficient seats, a started event, repeated cancellation and capacity overflow return 409.
+
+PostgreSQL locks the event row with `SELECT FOR UPDATE` before changing inventory. Cancellation then locks the booking and checks its status. One transaction records cancellation and restores its seats exactly once. Seat additions reserve integer capacity for outstanding cancellations.
+
+The original assessment and revised HLD/LLD were unavailable. Project decisions include the field names, search semantics and a 409 deletion conflict for any booking history, including cancelled tickets. Events without bookings can be deleted. Once a booking exists, PUT rejects changes to available seats so stale edits cannot overwrite inventory.
 
 Phase 2.1 implements the login endpoint identified in the phase brief. Send JSON with `email` and `password` to `POST /api/auth/login`. Success returns HTTP 200 with `access_token` and `token_type` set to `bearer`. An unknown email and an incorrect password both return HTTP 401 with the same generic error and a `WWW-Authenticate: Bearer` header.
 
@@ -218,3 +233,5 @@ For Phase 2.1, Codex wrote and ran the first login acceptance test. Registration
 For the login GREEN commit, Codex implemented password verification, JWT signing and separate environment keys. Codex ran the unchanged acceptance test and all 19 tests, verified the signature, claims and invalid-credential responses against isolated PostgreSQL, and checked Ruff, dependencies and Alembic schema drift.
 
 For the deadline sprint, Codex added login regression coverage, reconciled the parallel login merges and implemented the tested bearer authorization, offline administrator provisioning and PostgreSQL event operations. Codex wrote and ran the acceptance cases, verified the test migration and documented the event contract decisions.
+
+Codex wrote and executed the booking and cancellation acceptance tests, implemented the API and migration, and verified inventory races with independent PostgreSQL connections. The booking sprint suite passed 42 tests, including three concurrency cases for inventory. The existing Starlette TestClient deprecation warning remains.
