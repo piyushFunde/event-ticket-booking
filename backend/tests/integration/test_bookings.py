@@ -91,3 +91,69 @@ def test_invalid_booking_preserves_inventory(inventory):
     session.refresh(event)
     assert event.available_seats == 2
     assert client.get("/api/bookings/me", headers=owner).json() == []
+
+
+def test_cancel_once_by_owner_before_start(inventory):
+    client, event, owner, other, admin, session = inventory
+    path = f"/api/events/{event.id}"
+    booking = client.post(path + "/book", json={"tickets": 2}, headers=owner).json()
+    cancel = f"/api/bookings/{booking['id']}/cancel"
+    assert client.post(cancel).status_code == 401
+    assert client.post(cancel, headers=other).status_code == 404
+    assert (
+        client.post(f"/api/bookings/{uuid4()}/cancel", headers=owner).status_code == 404
+    )
+    session.refresh(event)
+    assert event.available_seats == 0
+    response = client.post(cancel, headers=owner)
+    assert response.status_code == 200
+    assert response.json() == booking | {"status": "cancelled"}
+    assert client.post(cancel, headers=owner).status_code == 409
+    session.refresh(event)
+    assert event.available_seats == 2
+    assert client.get("/api/bookings/me", headers=owner).json() == [response.json()]
+    assert client.delete(path, headers=admin).status_code == 409
+
+
+def test_started_event_cannot_be_cancelled(inventory):
+    client, event, owner, _, _, session = inventory
+    booking = client.post(
+        f"/api/events/{event.id}/book", json={"tickets": 1}, headers=owner
+    ).json()
+    session.refresh(event)
+    event.scheduled_at = datetime.now(UTC) - timedelta(minutes=1)
+    session.flush()
+    response = client.post(f"/api/bookings/{booking['id']}/cancel", headers=owner)
+    assert response.status_code == 409
+    session.refresh(event)
+    assert event.available_seats == 1
+
+
+def test_only_admin_can_add_valid_seats(inventory):
+    client, event, owner, _, admin, session = inventory
+    path = f"/api/events/{event.id}"
+    add = path + "/add-seats"
+    assert client.post(add, json={"seats": 1}).status_code == 401
+    assert client.post(add, json={"seats": 1}, headers=owner).status_code == 403
+    for seats in [0, -1, True, 1.5, "5"]:
+        assert client.post(add, json={"seats": seats}, headers=admin).status_code == 422
+    assert (
+        client.post(add, json={"seats": 2147483647}, headers=admin).status_code == 409
+    )
+    assert client.post(add, json={"seats": 50}, headers=admin).status_code == 200
+    session.refresh(event)
+    assert event.available_seats == 52
+    client.post(path + "/book", json={"tickets": 1}, headers=owner)
+    payload = {
+        "code": event.code,
+        "name": event.name,
+        "venue": event.venue,
+        "category": event.category,
+        "scheduled_at": event.scheduled_at.isoformat(),
+        "ticket_price": "11.25",
+        "available_seats": 52,
+    }
+    assert client.put(path, json=payload, headers=admin).status_code == 409
+    assert (
+        client.post(add, json={"seats": 2147483596}, headers=admin).status_code == 409
+    )
