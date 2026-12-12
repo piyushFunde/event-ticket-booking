@@ -12,6 +12,13 @@ Use the original Incubyte assessment to establish requirements and the revised H
 
 On Windows, select Python 3.14 explicitly with `py -3.14 -m venv .venv` when setting up the backend environment. Verify dependency support for Python 3.14.10 before installing packages.
 
+## Commits and publishing
+
+- Commit each meaningful development milestone on the current work branch. Preserve genuine RED, GREEN, and REFACTOR commits and record the verification result for each stage.
+- After each verified, successful development commit, push to its GitHub branch without waiting for separate push approval. First verify the remote, review outgoing commits and their attribution, and check the branch history for credentials, secrets, and private conversation exports. If a check fails, keep the commits local and report the blocker.
+- After a successful push, verify that the remote branch hash matches the local commit. Report the hash and the GitHub commit URL.
+- Merge a completed feature into `main` only after the project owner approves the merge. Never force-push or rewrite Git history.
+
 ## Git attribution
 
 Apply these rules in every development phase.
