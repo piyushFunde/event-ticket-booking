@@ -81,3 +81,20 @@ def my_bookings(user: CurrentUser, session: DbSession) -> list[BookingResponse]:
         .order_by(Booking.created_at.desc(), Booking.id)
     )
     return [BookingResponse.model_validate(row) for row in session.scalars(query)]
+
+
+@router.post("/bookings/{booking_id}/cancel")
+def cancel(booking_id: UUID, user: CurrentUser, session: DbSession) -> BookingResponse:
+    owned = select(Booking).where(Booking.id == booking_id, Booking.user_id == user.id)
+    event_id = session.scalar(owned.with_only_columns(Booking.event_id))
+    if event_id is None:
+        raise HTTPException(404, "Booking not found")
+    # Serialize inventory changes first, then read the latest booking status.
+    event = event_for_write(event_id, session)
+    booking = session.scalars(owned.with_for_update()).one()
+    require_upcoming(event)
+    if booking.status != "confirmed":
+        raise HTTPException(409, "Booking already cancelled")
+    booking.status = "cancelled"
+    event.available_seats += booking.tickets
+    return save_booking(session, booking)

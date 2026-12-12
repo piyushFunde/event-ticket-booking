@@ -19,6 +19,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    func,
     select,
 )
 from sqlalchemy.exc import IntegrityError
@@ -185,6 +186,10 @@ def update_event(
     event_id: UUID, request: EventRequest, session: DbSession
 ) -> EventResponse:
     event = event_for_write(event_id, session)
+    if request.available_seats != event.available_seats and session.scalar(
+        select(Booking.id).where(Booking.event_id == event_id).limit(1)
+    ):
+        raise HTTPException(409, "Use add-seats for events with booking history")
     for field, value in request.model_dump().items():
         setattr(event, field, value)
     return persist_event(event, session)
@@ -197,3 +202,28 @@ def delete_event(event_id: UUID, session: DbSession) -> None:
         raise HTTPException(409, "Event has booking history")
     session.delete(event)
     session.commit()
+
+
+class SeatAddition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    seats: int = Field(strict=True, gt=0, le=2147483647)
+
+
+@router.post("/{event_id}/add-seats", dependencies=[Depends(require_admin)])
+def add_seats(
+    event_id: UUID, request: SeatAddition, session: DbSession
+) -> EventResponse:
+    event = event_for_write(event_id, session)
+    # Reserve integer capacity for every outstanding cancellation.
+    sold = (
+        session.scalar(
+            select(func.sum(Booking.tickets)).where(
+                Booking.event_id == event_id, Booking.status == "confirmed"
+            )
+        )
+        or 0
+    )
+    if event.available_seats + sold + request.seats > 2147483647:
+        raise HTTPException(409, "Seat capacity exceeded")
+    event.available_seats += request.seats
+    return persist_event(event, session)
