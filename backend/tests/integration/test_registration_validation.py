@@ -13,7 +13,7 @@ def test_registration_normalizes_email(isolate_http_writes):
     with TestClient(app) as client:
         response = client.post(
             "/api/auth/register",
-            json={"email": f"  {email.upper()}  ", "password": "Example-passphrase!"},
+            json={"email": f"  {email.upper()}  ", "password": "Example-passphrase!1"},
         )
     assert response.status_code == 201
     assert response.json()["email"] == email
@@ -43,11 +43,14 @@ def test_invalid_registration_creates_no_account(invalid, isolate_http_writes):
 
 
 @pytest.mark.parametrize(
-    ("length", "status"), [(14, 422), (15, 201), (128, 201), (129, 422)]
+    ("length", "status"), [(7, 422), (8, 201), (128, 201), (129, 422)]
 )
 def test_password_length_boundaries(length, status, isolate_http_writes):
     email = f"{uuid4().hex}@example.com"
-    password = "x" * length
+    # Base compliant password (8 chars); pad with 'x' beyond that
+    base = "Aa1!"
+    padding = "x" * max(0, length - len(base))
+    password = (base + padding)[:length] if length >= len(base) else ("x" * length)
     with TestClient(app) as client:
         response = client.post(
             "/api/auth/register", json={"email": email, "password": password}

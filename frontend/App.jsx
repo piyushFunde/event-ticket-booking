@@ -110,11 +110,23 @@ function Auth({ onLogin, notice }) {
               name="password"
               type={visible ? "text" : "password"}
               autoComplete={register ? "new-password" : "current-password"}
-              minLength={register ? 15 : 1}
+              minLength={register ? 8 : 1}
               maxLength={register ? 128 : undefined}
-              placeholder={
-                register ? "15–128 characters" : "Enter your password"
-              }
+              placeholder="Enter your password"
+              onChange={register ? (e) => {
+                const p = e.target.value;
+                const rules = [
+                  [p.length >= 8, "At least 8 characters"],
+                  [/[A-Z]/.test(p), "One uppercase letter"],
+                  [/[a-z]/.test(p), "One lowercase letter"],
+                  [/[0-9]/.test(p), "One number"],
+                  [/[^A-Za-z0-9]/.test(p), "One special character"],
+                ];
+                const hint = document.getElementById("pw-hint");
+                if (hint) hint.innerHTML = p.length === 0 ? "" : rules.map(([ok, label]) =>
+                  `<span style="color:${ok ? "#22c55e" : "#ef4444"}">${ok ? "✓" : "✗"} ${label}</span>`
+                ).join("");
+              } : undefined}
             />
             <button
               className="eye"
@@ -125,6 +137,7 @@ function Auth({ onLogin, notice }) {
               {visible ? <EyeOff /> : <Eye />}
             </button>
           </div>
+          {register && <div id="pw-hint" style={{display:"flex",flexDirection:"column",gap:"2px",fontSize:"0.78rem",marginTop:"4px"}} />}
           {message && <p role="alert">{message}</p>}
           <button className="primary w-full mt-6" disabled={busy}>
             {busy ? "Please wait…" : register ? "Register" : "Sign in"}

@@ -1,0 +1,275 @@
+# Deadline Sprint — Build Complete React Frontend and Integrate Backend
+
+Project: Incubyte Event Ticket Booking System
+
+Deadline: 13 December 2026, 10:00 PM IST
+
+Current main commit:
+54b5f1978b75f53dc60de27512927c30d190db25
+
+Backend status:
+- All 11 REST endpoints implemented.
+- 42 backend tests passing.
+- PostgreSQL concurrency protection verified.
+- Main pushed to the private GitHub repository.
+
+## Objective
+
+Build a complete, responsive, professional React SPA integrated with the existing FastAPI backend.
+
+This is an implementation sprint. Do not stop after creating the frontend scaffold. Deliver working user journeys and verify them.
+
+Follow genuine TDD or test-first development for meaningful frontend behaviours. Preserve RED/GREEN commits where appropriate. Do not fabricate failures.
+
+## Step 1 — Verify backend and prepare database
+
+1. Read AGENTS.md and README.md.
+2. Inspect the actual backend routes, request schemas, response schemas and validation rules.
+3. Do not guess API field names from planning documents.
+4. Verify all 42 backend tests still pass.
+5. Check PostgreSQL container health.
+6. Apply the existing booking Alembic migration to the development database using the explicit development target.
+7. Verify development schema revision and drift.
+8. Do not drop or reset existing development data.
+
+## Step 2 — Frontend stack
+
+Use:
+- React
+- Vite
+- JavaScript or TypeScript, selecting the simpler maintainable option
+- Tailwind CSS
+- React Router
+- Fetch API or a minimal HTTP client
+- Vitest and React Testing Library for meaningful frontend tests
+
+Verify current package compatibility before installation.
+
+Avoid unnecessary dependencies, state-management frameworks and UI component libraries.
+
+## Step 3 — User interface design
+
+Create a polished, modern event-booking application.
+
+Visual direction:
+- Professional ticket-booking dashboard.
+- Clear typography and consistent spacing.
+- Responsive mobile and desktop layouts.
+- Event cards with category, venue, date, price and remaining seats.
+- Clear action buttons and meaningful status messages.
+- Accessible forms, labels and keyboard navigation.
+- Loading, empty, error and success states.
+
+Do not make a generic unfinished demo UI.
+
+Use CSS and Tailwind, with restrained visual styling.
+
+## Step 4 — Authentication screens
+
+Implement:
+- Registration form.
+- Login form.
+- Client-side validation.
+- Inline API error messages.
+- Logged-in navigation.
+- Logout.
+- Protected routes.
+- Admin-only navigation.
+- Session-expiration handling.
+
+Use the actual token response from the backend.
+
+Attach the Bearer token to protected requests.
+
+Do not hardcode administrator credentials.
+
+Avoid persistent access-token storage where practical; if using browser storage for the assessment, document the security trade-off and avoid claiming it is immune to XSS.
+
+Never expose signing secrets in the frontend.
+
+## Step 5 — Event dashboard
+
+Implement:
+- Upcoming event listing.
+- Responsive event cards.
+- Event category and price display.
+- Event date, time and venue.
+- Available seat count.
+- Sold-out state.
+- Search and filters.
+
+Search must support the actual backend contract for:
+- Event name.
+- Venue.
+- Category.
+- Date range.
+- Price range.
+
+Provide a clear reset-filters action.
+
+Do not build purely cosmetic filters. Connect every control to the backend.
+
+## Step 6 — Ticket booking
+
+Implement:
+- Ticket quantity input.
+- Price calculation displayed before booking.
+- Confirmation action.
+- Success message.
+- Insufficient-seats error handling.
+- Sold-out restrictions.
+- Started-event restrictions.
+- Refresh inventory after booking.
+
+Validate quantities on the frontend for usability, but always trust the backend as the authoritative validator.
+
+Handle conflicting concurrent inventory updates gracefully.
+
+Do not display an invented successful booking if the server rejects the request.
+
+## Step 7 — My Bookings
+
+Implement:
+- Current user's bookings.
+- Event details.
+- Ticket quantity.
+- Price snapshot and total price.
+- Booking status.
+- Cancellation action.
+- Cancellation confirmation.
+- Updated status after cancellation.
+- Appropriate restrictions for started or already-cancelled bookings.
+
+Ensure users cannot access another user's bookings through the UI or API.
+
+## Step 8 — Administrator dashboard
+
+Implement:
+- Create event.
+- Edit event.
+- Delete event.
+- Add seats.
+- Clear API errors and success feedback.
+- Client-side validation.
+- Confirmation before destructive operations.
+
+Respect the backend's immutable or restricted fields.
+
+Handle deletion conflicts for events with booking history.
+
+Use the actual backend schema and do not allow arbitrary seat changes through the edit form if the API requires the dedicated add-seats endpoint.
+
+## Step 9 — Responsive requirements
+
+Verify the UI at approximately:
+- 390px mobile width.
+- 768px tablet width.
+- 1440px desktop width.
+
+Check:
+- No unintended horizontal overflow.
+- Readable text.
+- Usable forms and buttons.
+- Accessible navigation.
+- Cards and tables that adapt to mobile.
+- Clear disabled and loading states.
+
+## Step 10 — Backend integration
+
+Configure the development frontend to reach FastAPI through an appropriate Vite proxy or documented local API configuration.
+
+Ensure:
+- No hardcoded production credentials.
+- No unnecessary permissive CORS configuration.
+- Consistent error parsing.
+- Token attachment.
+- Graceful handling of 401, 403, 404, 409 and 422 responses.
+- Correct currency and date formatting without inventing event timezone assumptions.
+
+## Step 11 — Testing
+
+Write and execute meaningful frontend tests covering:
+- Authentication forms.
+- Login success and failure.
+- Protected navigation.
+- Event search.
+- Booking quantity and sold-out restrictions.
+- Booking success and failure.
+- Cancellation.
+- Admin-only UI access.
+- Event management flows.
+
+Use mocked network responses for focused component tests.
+
+Also perform real browser-to-backend verification where supported.
+
+At minimum, verify these end-to-end journeys:
+
+1. Register user → log in → view upcoming events.
+2. Search event → book tickets → view My Bookings.
+3. Cancel booking → confirm restored availability.
+4. Admin login → create event → edit event → add seats.
+5. Normal user cannot perform admin operations.
+6. Sold-out and insufficient-seat errors display correctly.
+7. Session expiration returns user to an appropriate authentication state.
+
+If browser testing tools are unavailable, state that limitation and provide commands for manual verification. Do not claim end-to-end tests were performed without executing them.
+
+## Step 12 — GitHub and TDD history
+
+Work on feature/react-frontend.
+
+Use authentic test-first development wherever practical.
+
+Commit meaningful development milestones.
+
+Push verified commits directly to the private repository.
+
+Do not create PRs unless repository rules require them.
+
+Preserve existing Git history and applicable AI co-author trailers.
+
+Do not publish unreviewed AI conversation archives or credentials.
+
+Once verified, integrate the completed frontend into main without squashing TDD history and push main.
+
+## Step 13 — Documentation
+
+Update README.md with:
+- Frontend prerequisites.
+- Installation and startup commands.
+- Backend startup commands.
+- Database migration instructions.
+- Frontend environment configuration.
+- Demo user/admin setup without publishing credentials.
+- Test commands.
+- Actual features implemented.
+- My AI Usage with genuine AI contribution details.
+
+Preserve the complete available native AI conversation history according to the assessment policy.
+
+## Restrictions
+
+- Do not replace the existing backend.
+- Do not add unnecessary microservices.
+- Do not implement payment processing.
+- Do not add optional features before required user journeys work.
+- Do not fabricate test results, commits or screenshots.
+- Do not spend time on cloud deployment until local workflows are verified.
+
+## Final report
+
+Provide:
+1. Frontend features completed.
+2. Screens/pages implemented.
+3. Backend integration status.
+4. Actual frontend test results.
+5. Actual browser end-to-end test results.
+6. Backend regression test results.
+7. Build and lint results.
+8. Screenshots if actual browser captures are available.
+9. Git commits and push/merge results.
+10. Remaining blockers.
+11. What remains before submission.
+
+Prioritize completing the functional frontend and real integration over lengthy reports.

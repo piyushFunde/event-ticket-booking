@@ -1,9 +1,10 @@
+import re
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,7 +18,21 @@ router = APIRouter()
 class RegistrationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr
-    password: Annotated[SecretStr, Field(min_length=15, max_length=128)]
+    password: Annotated[SecretStr, Field(min_length=8, max_length=128)]
+
+    @field_validator("password")
+    @classmethod
+    def password_complexity(cls, v: SecretStr) -> SecretStr:
+        p = v.get_secret_value()
+        if not re.search(r"[A-Z]", p):
+            raise ValueError("Password must contain an uppercase letter")
+        if not re.search(r"[a-z]", p):
+            raise ValueError("Password must contain a lowercase letter")
+        if not re.search(r"[0-9]", p):
+            raise ValueError("Password must contain a digit")
+        if not re.search(r"[^A-Za-z0-9]", p):
+            raise ValueError("Password must contain a special character")
+        return v
 
 
 class RegisteredUser(BaseModel):

@@ -1,0 +1,273 @@
+# Deadline Sprint — Complete Ticket Booking and Cancellation
+
+Project: Incubyte Event Ticket Booking System
+Deadline: December 13, 2026, 10:00 PM IST
+
+Latest verified main commit:
+78b36348fca0edda4ca4bf89b5e8e054b63b8ff2
+
+Current backend:
+- Registration and login implemented
+- JWT validation and admin authorization implemented
+- Event CRUD and search implemented
+- PostgreSQL, SQLAlchemy and Alembic configured
+- 34 passing tests
+- GitHub repository is private
+
+## Objective
+
+Implement all remaining mandatory booking and inventory APIs using genuine TDD, safe PostgreSQL transactions and clean, maintainable code.
+
+Finish the entire backend sprint without requesting approval after every individual TDD cycle.
+
+## Step 1 — Verify baseline
+
+Read AGENTS.md and README.md.
+
+Inspect all existing event models, APIs, migration files and fixtures.
+
+Run the existing test suite.
+
+Verify the exact current branch and remote Git history.
+
+Create a dedicated feature branch:
+
+feature/ticket-booking
+
+If the original assessment is available, treat it as authoritative. Otherwise follow the previously supplied booking requirements and document any assumptions.
+
+## Step 2 — Implement ticket booking
+
+Required endpoint:
+
+POST /api/events/{id}/book
+
+Authenticated users can book tickets for an upcoming event.
+
+Request:
+
+{"tickets": 2}
+
+Requirements:
+
+- Validate strictly positive whole-number ticket quantities.
+- Reject zero, negative, fractional, boolean and invalid quantities.
+- Reject nonexistent events.
+- Reject events that have already started.
+- Reject bookings exceeding available seats.
+- Reject booking when seats are sold out.
+- Preserve the correct price at booking time.
+- Calculate total price using Decimal, not float.
+- Store the booking owner, event, ticket count, unit-price snapshot, total price, creation time and status.
+- Return an appropriate successful response containing booking information.
+- Never allow stock to become negative.
+- A failed booking must not change seat availability.
+
+## Step 3 — Prevent overselling
+
+This is a critical assessment requirement.
+
+Use PostgreSQL transaction safety.
+
+The implementation must prevent two simultaneous customers from purchasing more seats than remain.
+
+Prefer a straightforward transactional row lock on the event using SELECT FOR UPDATE, consistent with the existing synchronous SQLAlchemy architecture.
+
+Use the same locking strategy for all operations that modify seat availability.
+
+Do not rely on an application-level Python lock or an in-memory counter.
+
+Verify concurrency with independent PostgreSQL connections.
+
+Example scenario:
+
+Event has 1 available seat.
+Two users simultaneously request 1 ticket each.
+
+Expected result:
+- Exactly one booking succeeds.
+- The other request fails cleanly.
+- Exactly one seat is sold.
+- Available seats become 0.
+- No overselling or duplicate success.
+
+## Step 4 — Implement My Bookings
+
+Required endpoint:
+
+GET /api/bookings/me
+
+Requirements:
+
+- Requires authentication.
+- Returns only bookings belonging to the current user.
+- Includes booking information, ticket count, price snapshot and status.
+- Protects other users' booking information.
+- Uses clear, stable JSON response schemas.
+
+## Step 5 — Implement cancellation
+
+Required endpoint:
+
+POST /api/bookings/{id}/cancel
+
+Requirements:
+
+- Requires authentication.
+- Only the booking owner may cancel.
+- Reject nonexistent bookings.
+- Reject cancellation after the event has started.
+- Reject repeated cancellation.
+- Restore exactly the cancelled ticket quantity to event availability.
+- Update booking status atomically.
+- Prevent seats from being restored twice.
+- Preserve historical booking information.
+- Roll back on failure.
+
+Use one transaction for the cancellation status change and seat restoration.
+
+Use consistent lock ordering to reduce database deadlock risk.
+
+## Step 6 — Implement admin seat addition
+
+Required endpoint:
+
+POST /api/events/{id}/add-seats
+
+Request:
+
+{"seats": 50}
+
+Requirements:
+
+- Administrator only.
+- Reject ordinary users and unauthenticated requests.
+- Validate a strictly positive whole-number quantity.
+- Atomically increase available inventory.
+- Prevent integer overflow.
+- Handle concurrent booking and seat additions safely.
+- Do not alter historical ticket prices or bookings.
+
+## Step 7 — Resolve event deletion
+
+The current implementation uses hard deletion.
+
+Introduce and test a safe policy:
+
+- Events without bookings may be deleted.
+- Events with active bookings must not be hard-deleted.
+- Return a documented conflict response when deletion would invalidate existing bookings.
+
+If the original assessment requires different behaviour, prioritize that contract.
+
+Do not cascade-delete booking history accidentally.
+
+Protect booking event details against unrelated updates that would undermine historical records.
+
+## Step 8 — Genuine TDD
+
+For each meaningful feature:
+
+1. Write an acceptance or integration test first.
+2. Execute it and record the genuine RED result.
+3. Commit RED.
+4. Implement the minimum production code.
+5. Execute tests until GREEN.
+6. Commit GREEN.
+7. Refactor only where justified.
+8. Run existing regression tests.
+
+Do not manufacture RED cycles.
+
+Prioritize these scenarios:
+
+- Successful booking.
+- Insufficient seats.
+- Zero and invalid ticket quantity.
+- Past event booking rejection.
+- Price snapshot.
+- Concurrent booking without overselling.
+- Current user's booking list.
+- Successful cancellation restores seats.
+- Duplicate cancellation does not restore seats twice.
+- Another user cannot cancel a booking.
+- Cannot cancel after event start.
+- Admin seat addition.
+- Non-admin seat addition rejection.
+- Cannot delete an event with active bookings.
+
+Use isolated PostgreSQL for integration and concurrency tests.
+
+## Step 9 — Database migration
+
+Create a real Alembic migration for the bookings table.
+
+Use appropriate constraints, foreign keys and indexes.
+
+Preserve database integrity and all existing users and events.
+
+Do not recreate or drop the existing database.
+
+Verify migration upgrade and schema drift.
+
+## Step 10 — Verification
+
+Run:
+
+- Full Pytest suite.
+- Booking concurrency tests.
+- Ruff lint and formatting checks.
+- pip check.
+- Alembic migration and drift checks.
+- Git diff and secret checks.
+
+Do not claim a passing result unless actually executed.
+
+## Step 11 — GitHub workflow
+
+Commit meaningful RED, GREEN and regression milestones.
+
+Preserve the exact TDD commit sequence.
+
+Include the applicable AI co-author trailers.
+
+Push verified commits directly to the private GitHub repository where permitted.
+
+Do not force-push or rewrite Git history.
+
+Once the backend booking feature is complete and tests pass, integrate it into main without squashing individual TDD commits and push main.
+
+Do not create Pull Requests unless repository rules or the environment require them.
+
+## Step 12 — Documentation
+
+Update the README with:
+- Booking API examples.
+- Cancellation semantics.
+- Concurrency strategy.
+- Event deletion policy.
+- Actual test results.
+- My AI Usage.
+
+Preserve complete native AI conversation histories, and keep unreviewed archives local.
+
+## Restrictions
+
+- Do not implement the React frontend in this sprint.
+- Do not add Redis, Kafka or distributed locking.
+- Do not overengineer.
+- Do not spend time on optional deployment.
+- Do not introduce unrelated feature requirements.
+
+## Final report
+
+Provide a concise summary of:
+1. Implemented endpoints.
+2. Actual test results.
+3. Concurrency verification.
+4. Database migrations.
+5. RED and GREEN commit hashes.
+6. GitHub push and merge results.
+7. Remaining blockers.
+
+Complete the sprint before reporting, rather than stopping after each individual test.

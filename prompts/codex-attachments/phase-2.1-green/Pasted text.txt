@@ -1,0 +1,271 @@
+# Phase 2.1 — User Login: GREEN Stage
+
+## Context
+
+Continue the Incubyte Event Ticket Booking System assessment.
+
+Current branch:
+feature/user-login
+
+Existing RED commit:
+e686b9ff83f50f3f6f1b65ebf4db4301c901a45b
+
+The first login acceptance test failed with HTTP 404 instead of HTTP 200.
+
+All original 18 tests remain passing.
+
+The RED commit is published to the private GitHub feature branch. Main remains stable.
+
+Read AGENTS.md and README.md.
+
+Follow genuine TDD, Clean Code, SOLID, KISS, DRY, YAGNI and evolutionary design.
+
+## Objective
+
+Implement the minimum complete and secure login functionality required to make the existing acceptance test pass.
+
+Endpoint:
+POST /api/auth/login
+
+Successful response:
+- HTTP 200
+- access_token
+- token_type: bearer
+
+Never return passwords or password hashes.
+
+## Task 1 — Verify RED
+
+- Verify the current branch and Git history.
+- Execute the unchanged login acceptance test.
+- Confirm the intended 404 versus 200 failure.
+- Confirm that the original 18 tests remain passing.
+- Do not weaken the existing test.
+
+## Task 2 — JWT dependency
+
+Introduce PyJWT as the JWT library.
+
+Verify compatibility with Python 3.14.10.
+
+Update pyproject.toml and the dependency constraints reproducibly.
+
+Run pip check.
+
+Do not introduce unrelated dependencies or authentication frameworks.
+
+## Task 3 — Secure JWT configuration
+
+Extend the existing typed application settings where necessary.
+
+Requirements:
+- JWT signing secret supplied through environment configuration.
+- HS256 signing algorithm.
+- Strong, randomly generated signing secret of at least 32 bytes.
+- Explicit access-token expiration of 15 minutes.
+- Separate development and test secrets.
+- Clear configuration errors when required settings are missing.
+- No production secrets or insecure fallback signing keys in source code.
+- Blank or clearly documented placeholders in tracked environment templates.
+- Never print signing secrets in logs, reports or AI exports.
+
+Update local environment files safely without exposing their contents.
+
+Preserve existing database configuration and test isolation.
+
+## Task 4 — Login request and response schemas
+
+Create focused Pydantic schemas.
+
+Login request:
+- email
+- password
+
+Login response:
+- access_token
+- token_type
+
+Apply consistent email normalization with registration.
+
+Reject unexpected fields.
+
+Do not expose submitted passwords through validation error responses.
+
+Avoid imposing unnecessary registration-specific password policy restrictions on login.
+
+## Task 5 — Authentication service
+
+Implement the minimum authentication behaviour:
+
+1. Normalize the submitted email.
+2. Retrieve the corresponding user from PostgreSQL.
+3. Verify the supplied password against the stored Argon2id hash.
+4. Generate an access token only when authentication succeeds.
+
+For invalid credentials:
+
+- Return HTTP 401.
+- Use the same generic response for an unknown email and an incorrect password.
+- Include an appropriate WWW-Authenticate header.
+- Do not disclose account existence or password details.
+- Consider a dummy Argon2 verification for unknown accounts to reduce observable timing differences.
+- Never log plaintext passwords.
+
+Handle expected authentication failures without masking unrelated infrastructure errors.
+
+Do not duplicate existing normalization or password hashing logic unnecessarily.
+
+## Task 6 — JWT generation
+
+Use PyJWT to generate a properly signed access token.
+
+Include:
+- sub: authenticated user's UUID as a string.
+- iat: issuance time in UTC.
+- exp: expiration time in UTC.
+
+Use the configured HS256 algorithm and signing secret.
+
+Do not include passwords, password hashes or unnecessary personal information.
+
+Do not rely on JWT role claims for future authorization. Protected request authorization will retrieve the current account and role from PostgreSQL.
+
+Do not implement refresh tokens or token revocation infrastructure yet.
+
+## Task 7 — Login router
+
+Implement POST /api/auth/login.
+
+Use the existing request-scoped database session infrastructure.
+
+Keep HTTP concerns separate from authentication business logic.
+
+Return the defined response schema.
+
+Register the router with the FastAPI application.
+
+Keep the implementation straightforward and feature-focused.
+
+Do not introduce unnecessary repositories, interfaces or factories.
+
+## Task 8 — GREEN verification
+
+Run the original unchanged login acceptance test.
+
+Verify that it now passes.
+
+Run the entire test suite.
+
+Expected minimum:
+19 passing tests.
+
+Additionally verify:
+
+- Successful login returns HTTP 200.
+- The access token is a valid JWT.
+- The JWT signature verifies with the configured test secret.
+- The subject equals the authenticated user's UUID.
+- The expiration interval equals the configured 15 minutes.
+- The token contains no password or password hash.
+- Invalid credentials do not receive an access token.
+- Registration continues to work.
+
+Treat additional manual checks as implementation verification.
+
+Do not fabricate permanent failing tests for behaviour already implemented.
+
+## Task 9 — Quality checks
+
+Execute:
+
+- Complete Pytest suite.
+- Ruff lint.
+- Ruff formatting check.
+- pip check.
+- Git diff checks.
+- Alembic schema drift check, if appropriate.
+
+Preserve the existing Starlette warning unless a justified compatibility change is necessary.
+
+Do not add a database migration unless an actual schema change is required.
+
+## Task 10 — Documentation and AI transparency
+
+Update README.md with:
+
+- Login endpoint contract.
+- JWT configuration.
+- Access-token lifetime.
+- Current authentication status.
+- Actual AI assistance under My AI Usage.
+
+Document implementation decisions separately from verified assessment requirements.
+
+Preserve complete native AI conversation records.
+
+Keep unreviewed exports local.
+
+Follow Incubyte's AI attribution requirements and AGENTS.md.
+
+## Task 11 — GREEN commit and GitHub push
+
+After successful verification, commit using:
+
+feat: implement secure user login and JWT generation
+
+Authenticate registered users using Argon2id password verification
+and issue signed, short-lived JWT access tokens.
+
+Document the actual AI assistance.
+
+Include the established Codex co-author trailer and any additional attribution required by the assessment.
+
+Preserve two empty lines before the co-author trailers.
+
+Verify the GitHub repository remains private.
+
+Check that no secrets, environment credentials or unreviewed conversation exports are included.
+
+Push the verified GREEN commit to:
+
+origin/feature/user-login
+
+Verify local and remote commit hashes.
+
+Do not force-push, squash, amend or rewrite existing history.
+
+Do not merge into main yet.
+
+## Restrictions
+
+- Do not implement event management.
+- Do not implement ticket booking.
+- Do not implement refresh tokens.
+- Do not implement admin authorization yet.
+- Do not create unnecessary public endpoints.
+- Do not expose secrets.
+- Do not manufacture RED cycles.
+- Do not claim verification results that were not executed.
+
+## Final report
+
+Provide:
+
+1. RED verification output.
+2. New dependencies and versions.
+3. Files created or modified.
+4. Complete login schema, authentication service, JWT generation and router code.
+5. Configuration decisions without exposing secret values.
+6. Actual GREEN test output.
+7. Full test suite results.
+8. JWT signature and claim verification.
+9. Invalid-credential verification.
+10. Ruff and dependency checks.
+11. GREEN commit hash and complete message.
+12. GitHub push result and commit URL.
+13. Local and remote branch status.
+14. AI history preservation status.
+15. Remaining blockers and assumptions.
+16. Important interview concepts.
+
+Stop after implementing and publishing the GREEN stage. Do not merge into main or start subsequent authentication features.
