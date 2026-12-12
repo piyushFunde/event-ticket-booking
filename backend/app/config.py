@@ -3,7 +3,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -58,3 +58,28 @@ def load_settings(target: DatabaseTarget) -> DatabaseSettings:
     if not is_test and settings.db.endswith("_test"):
         raise ValueError("Development cannot select a test database")
     return settings
+
+
+class JwtSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
+    )
+    signing_secret: SecretStr
+
+    @field_validator("signing_secret")
+    @classmethod
+    def validate_key(cls, value: SecretStr) -> SecretStr:
+        key = value.get_secret_value()
+        if len(key) != 64 or any(c not in "0123456789abcdefABCDEF" for c in key):
+            raise ValueError(
+                "JWT signing secret requires 32 bytes encoded as 64 hex digits"
+            )
+        return value
+
+
+def jwt_settings() -> JwtSettings:
+    is_test = active_target() == DatabaseTarget.TEST
+    return JwtSettings(
+        _env_prefix="TEST_JWT_" if is_test else "JWT_",
+        _env_file=PROJECT_ROOT / (".env.test" if is_test else ".env"),
+    )
