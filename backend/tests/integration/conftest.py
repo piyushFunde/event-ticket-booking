@@ -1,10 +1,13 @@
 from contextlib import contextmanager
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.main import app
+from app.users import User
 
 
 @pytest.fixture(autouse=True)
@@ -20,3 +23,15 @@ def isolate_http_writes(monkeypatch):
 
         monkeypatch.setitem(app.dependency_overrides, get_session, request_session)
         yield owner
+
+
+@pytest.fixture
+def committed_email(monkeypatch, isolate_http_writes):
+    # Exercise real request commits and clean up only this test's unique account.
+    monkeypatch.delitem(app.dependency_overrides, get_session)
+    email = f"committed-{uuid4().hex}@example.com"
+    try:
+        yield email
+    finally:
+        with contextmanager(get_session)() as session, session.begin():
+            session.execute(delete(User).where(User.email_key == email))
