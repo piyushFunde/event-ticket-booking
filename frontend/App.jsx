@@ -1,0 +1,224 @@
+import React, { useState, useEffect } from "react";
+import {
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+import { Ticket, ArrowRight, LogOut, Eye, EyeOff } from "lucide-react";
+import Dashboard from "./Dashboard";
+
+function Brand() {
+  return (
+    <strong className="brand">
+      <Ticket size={32} />
+      Seatline
+    </strong>
+  );
+}
+
+async function request(path, method = "GET", body, token) {
+  const headers = {};
+  if (token) headers.Authorization = "Bearer " + token;
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch("/api" + path, {
+    method,
+    headers,
+    body: JSON.stringify(body),
+  });
+  const data =
+    response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok)
+    throw Object.assign(
+      new Error(
+        typeof data?.detail === "string"
+          ? data.detail
+          : "Request failed. Check your details and try again.",
+      ),
+      { status: response.status },
+    );
+  return { data, role: response.headers.get("X-Account-Role") };
+}
+
+function Auth({ onLogin, notice }) {
+  const [register, setRegister] = useState(false),
+    [visible, show] = useState(false),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(notice);
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const body = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setMessage("");
+    try {
+      const { data, role } = await request(
+        register ? "/auth/register" : "/auth/login",
+        "POST",
+        body,
+      );
+      if (register) {
+        setRegister(false);
+        form.reset();
+        show(false);
+        setMessage("Account created. Sign in to continue.");
+      } else onLogin({ token: data.access_token, role, email: body.email });
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="auth">
+      <aside>
+        <Brand />
+        <div>
+          <h1>
+            Be there.
+            <br />
+            <em>Feel it live.</em>
+          </h1>
+          <p>Discover events and book your next night out.</p>
+        </div>
+      </aside>
+      <section>
+        <form onSubmit={submit}>
+          <Brand />
+          <h2>{register ? "Create your account" : "Welcome back"}</h2>
+          <p>
+            {register
+              ? "Sign up to discover upcoming events."
+              : "Sign in to find events and manage your tickets."}
+          </p>
+          <label>
+            Email
+            <input
+              required
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+            />
+          </label>
+          <label htmlFor="password">Password</label>
+          <div className="relative">
+            <input
+              required
+              id="password"
+              name="password"
+              type={visible ? "text" : "password"}
+              autoComplete={register ? "new-password" : "current-password"}
+              minLength={register ? 15 : 1}
+              maxLength={register ? 128 : undefined}
+              placeholder={
+                register ? "15–128 characters" : "Enter your password"
+              }
+            />
+            <button
+              className="eye"
+              aria-label={visible ? "Hide password" : "Show password"}
+              type="button"
+              onClick={() => show(!visible)}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+          {message && <p role="alert">{message}</p>}
+          <button className="primary w-full mt-6" disabled={busy}>
+            {busy ? "Please wait…" : register ? "Register" : "Sign in"}
+            <ArrowRight size={19} />
+          </button>
+          <div className="switch">
+            {register ? "Already registered?" : "New to Seatline?"}{" "}
+            <button
+              disabled={busy}
+              type="button"
+              onClick={() => {
+                setRegister(!register);
+                setMessage("");
+                show(false);
+              }}
+            >
+              {register ? "Sign in" : "Create account"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+export default function App() {
+  const [session, setSession] = useState(null),
+    [notice, setNotice] = useState("");
+  const navigate = useNavigate();
+  function logout(message = "") {
+    setSession(null);
+    setNotice(message);
+    navigate("/", { replace: true });
+  }
+  useEffect(() => {
+    if (!session) return;
+    const payload = session.token.split(".")[1];
+    if (!payload) return;
+    const expiry = JSON.parse(
+      atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
+    ).exp;
+    const timer = setTimeout(
+      () => logout("Session expired. Sign in again."),
+      expiry * 1000 - Date.now(),
+    );
+    return () => clearTimeout(timer);
+  }, [session]);
+  if (!session)
+    return (
+      <Auth
+        notice={notice}
+        onLogin={(value) => {
+          setSession(value);
+          navigate("/", { replace: true });
+        }}
+      />
+    );
+  async function api(...args) {
+    const [path, method, body] = args;
+    try {
+      return (await request(path, method, body, session.token)).data;
+    } catch (error) {
+      if (error.status === 401) logout("Session expired. Sign in again.");
+      throw error;
+    }
+  }
+  const pages = { "/": "Events", "/bookings": "My bookings" };
+  if (session.role === "admin") pages["/admin"] = "Admin";
+  return (
+    <>
+      <header>
+        <Brand />
+        <nav>
+          {Object.entries(pages).map(([url, title]) => (
+            <NavLink key={url} to={url}>
+              {title}
+            </NavLink>
+          ))}
+        </nav>
+        <button onClick={() => logout()}>
+          <LogOut size={18} />
+          Sign out
+        </button>
+      </header>
+      <Routes>
+        {Object.entries(pages).map(([url, title]) => (
+          <Route
+            key={url}
+            path={url}
+            element={<Dashboard key={url} page={title} api={api} />}
+          />
+        ))}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  );
+}

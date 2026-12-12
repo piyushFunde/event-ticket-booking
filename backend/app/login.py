@@ -5,7 +5,7 @@ from uuid import UUID
 
 import jwt
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ class LoginResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
 
 
-def authenticate(request: LoginRequest, session: Session) -> UUID | None:
+def authenticate(request: LoginRequest, session: Session) -> User | None:
     user = session.scalar(
         select(User).where(User.email_key == email_key(request.email))
     )
@@ -42,7 +42,7 @@ def authenticate(request: LoginRequest, session: Session) -> UUID | None:
         )
     except VerifyMismatchError:
         return None
-    return user.id if user else None
+    return user
 
 
 def access_token(user_id: UUID, settings: JwtSettings) -> str:
@@ -57,14 +57,16 @@ def access_token(user_id: UUID, settings: JwtSettings) -> str:
 @router.post("/api/auth/login")
 def login(
     request: LoginRequest,
+    response: Response,
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[JwtSettings, Depends(jwt_settings)],
 ) -> LoginResponse:
-    user_id = authenticate(request, session)
-    if user_id is None:
+    user = authenticate(request, session)
+    if user is None:
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return LoginResponse(access_token=access_token(user_id, settings))
+    response.headers["X-Account-Role"] = user.role
+    return LoginResponse(access_token=access_token(user.id, settings))
