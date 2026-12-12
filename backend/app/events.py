@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.authorization import current_user, require_admin
+from app.booking_model import Booking
 from app.database import Base, get_session
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -191,5 +192,8 @@ def update_event(
 
 @router.delete("/{event_id}", status_code=204, dependencies=[Depends(require_admin)])
 def delete_event(event_id: UUID, session: DbSession) -> None:
-    session.delete(event_for_write(event_id, session))
+    event = event_for_write(event_id, session)
+    if session.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1)):
+        raise HTTPException(409, "Event has booking history")
+    session.delete(event)
     session.commit()
