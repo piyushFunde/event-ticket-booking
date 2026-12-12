@@ -157,3 +157,77 @@ def test_only_admin_can_add_valid_seats(inventory):
     assert (
         client.post(add, json={"seats": 2147483596}, headers=admin).status_code == 409
     )
+
+
+@pytest.mark.parametrize("scenario", ["last_seat", "cancel_twice", "add_and_book"])
+def test_concurrent_inventory_changes(scenario, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import contextmanager
+    from threading import Barrier
+
+    from sqlalchemy import delete, select, text
+
+    from app.booking_model import Booking
+    from app.database import get_session
+
+    monkeypatch.delitem(app.dependency_overrides, get_session)
+    with contextmanager(get_session)() as session, session.begin():
+        event = new_event(1)
+        users = [new_user(), new_user(), new_user("admin")]
+        session.add_all([event, *users])
+        session.flush()
+        event_id = event.id
+        ids = [user.id for user in users]
+        owner, other, admin = map(headers, users)
+    path = f"/api/events/{event_id}"
+    purchase = (path + "/book", owner, {"tickets": 1})
+    try:
+        requests = [purchase, (path + "/book", other, {"tickets": 1})]
+        if scenario == "cancel_twice":
+            with TestClient(app) as client:
+                result = client.post(path + "/book", headers=owner, json={"tickets": 1})
+                assert result.status_code == 201
+            requests = [
+                (f"/api/bookings/{result.json()['id']}/cancel", owner, None)
+            ] * 2
+        if scenario == "add_and_book":
+            requests[1] = (path + "/add-seats", admin, {"seats": 5})
+
+        barrier = Barrier(2, timeout=15)
+        pids = []
+
+        def independent_session():
+            with contextmanager(get_session)() as session:
+                pids.append(session.scalar(text("SELECT pg_backend_pid()")))
+                barrier.wait()
+                yield session
+
+        monkeypatch.setitem(app.dependency_overrides, get_session, independent_session)
+
+        def submit(request):
+            url, auth, body = request
+            with TestClient(app) as client:
+                return client.post(url, headers=auth, json=body).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = sorted(pool.map(submit, requests))
+        assert len(set(pids)) == 2
+        expected = {
+            "last_seat": ([201, 409], 0, "confirmed"),
+            "cancel_twice": ([200, 409], 1, "cancelled"),
+            "add_and_book": ([200, 201], 5, "confirmed"),
+        }
+        codes, seats, status = expected[scenario]
+        assert statuses == codes
+        with contextmanager(get_session)() as session:
+            assert session.get(Event, event_id).available_seats == seats
+            booking = session.scalars(
+                select(Booking).where(Booking.event_id == event_id)
+            ).one()
+            assert booking.status == status
+            assert booking.tickets == 1
+    finally:
+        with contextmanager(get_session)() as session, session.begin():
+            session.execute(delete(Booking).where(Booking.event_id == event_id))
+            session.execute(delete(Event).where(Event.id == event_id))
+            session.execute(delete(User).where(User.id.in_(ids)))
