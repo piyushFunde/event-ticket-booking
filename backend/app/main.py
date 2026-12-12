@@ -2,10 +2,12 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.registration import router
+from app.login import router as login_router
+from app.registration import router as registration_router
 
 app = FastAPI()
-app.include_router(router)
+app.include_router(registration_router)
+app.include_router(login_router)
 
 
 @app.exception_handler(RequestValidationError)

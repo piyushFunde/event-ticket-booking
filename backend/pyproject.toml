@@ -13,6 +13,7 @@ runtime = [
     "psycopg[binary]>=3,<4",
     "pydantic-settings",
     "argon2-cffi",
+    "PyJWT>=2,<3",
     "email-validator",
 ]
 dev = [

@@ -153,7 +153,11 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
-Phase 2.1 specifies the first login acceptance case. The phase brief identifies `POST /api/auth/login` as required. The project proposes JSON email and password input, HTTP 200 with a non-empty `access_token` and `token_type` of `bearer` on success, and a generic HTTP 401 for invalid credentials in a later cycle. The original assessment and revised HLD/LLD are still unavailable for independent verification.
+Phase 2.1 implements the login endpoint identified in the phase brief. Send JSON with `email` and `password` to `POST /api/auth/login`. Success returns HTTP 200 with `access_token` and `token_type` set to `bearer`. An unknown email and an incorrect password both return HTTP 401 with the same generic error and a `WWW-Authenticate: Bearer` header.
+
+For local setup, generate two independent 32-byte random keys with a secure generator and encode each as 64 hexadecimal digits. Store the development key as `JWT_SIGNING_SECRET` in the ignored root `.env` and the test key as `TEST_JWT_SIGNING_SECRET` in `.env.test`. Both tracked templates leave the values blank. Keep these keys private.
+
+The project uses HS256 and limits access tokens to 15 minutes. The signed claims contain the account UUID (`sub`), UTC issuance time (`iat`) and expiration (`exp`). Future protected endpoints will look up the current role in PostgreSQL. These contract and token choices follow the phase brief. The original assessment and revised HLD/LLD remain unavailable for independent verification.
 
 The registration integration suite covers email normalization, missing and invalid fields, password length boundaries, validation-error privacy, and committed Argon2id hashes. Two simultaneous requests for the same normalized email must produce one HTTP 201, one HTTP 409, and one committed account. The concurrency test synchronizes independent PostgreSQL connections immediately before insert.
 
@@ -190,3 +194,5 @@ For Phase 1.3, Codex added and ran a regression test verifying that a public reg
 For Phase 1.4, Codex added the validation, persistence, and concurrency tests. All ten new cases passed on first execution against the existing registration implementation.
 
 For Phase 2.1, Codex wrote and ran the first login acceptance test. Registration succeeded on isolated PostgreSQL, then login returned HTTP 404 at the assertion expecting 200. The original 18 tests passed separately.
+
+For the login GREEN commit, Codex implemented password verification, JWT signing and separate environment keys. Codex ran the unchanged acceptance test and all 19 tests, verified the signature, claims and invalid-credential responses against isolated PostgreSQL, and checked Ruff, dependencies and Alembic schema drift.
