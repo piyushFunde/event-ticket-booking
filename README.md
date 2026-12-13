@@ -1,3 +1,4 @@
+[event-ticket-booking-design-revised.pdf](https://github.com/user-attachments/files/36286366/event-ticket-booking-design-revised.pdf)
 # Seatline — Event Ticket Booking System
 
 ## 1. What Seatline does
@@ -403,3 +404,5 @@ git ls-files docs prompts
 ```
 
 4. Compare the commit ID with the intended submission. Follow steps 7–15 in the new folder. Keep the original database containers stopped if they use the same ports. A different folder name gives Compose a different default development volume. The explicitly named test project is shared unless you choose a separate project name.
+
+[event-ticket-booking-design-revised.pdf](https://github.com/user-attachments/files/36286376/event-ticket-booking-design-revised.pdf)
