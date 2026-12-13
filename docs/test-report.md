@@ -1,6 +1,6 @@
 # Seatline — Application test report
 
-**68 passed · 0 failed · 0 skipped** on 13 December 2026. The separate Ruff formatting check found four files to update.
+**68 passed · 0 failed · 0 skipped** on 13 December 2026. A subsequent local CI rehearsal passed all 68 cases and the Ruff formatting check after formatting four files.
 
 Windows, Python 3.14.10, PostgreSQL 17 and Vitest 4.1.12. This run used the working tree based on main commit `b3a5840` plus the test changes described below. No production database was used.
 

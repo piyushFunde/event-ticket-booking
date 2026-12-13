@@ -58,10 +58,10 @@ Check that Docker shows a **Server** section. Leave ports 5433, 5434, 8000 and 5
 
 ## 6. Get the project
 
-The repository is private. Sign in to GitHub with an account that has access. This guide uses the development branch that contains the ticket and deployment work. If you received a Git bundle, use the bundle instructions at the end instead.
+The repository is private. Sign in to GitHub with an account that has access. Use the default branch, `main`. If you received a Git bundle, use the bundle instructions at the end instead.
 
 ```powershell
-git clone --branch codex/deployment-readiness https://github.com/piyushFunde/event-ticket-booking.git
+git clone --branch main https://github.com/piyushFunde/event-ticket-booking.git
 Set-Location .\event-ticket-booking
 git status -sb
 ```
@@ -296,6 +296,8 @@ Each request gets a SQLAlchemy session. The operation decides when to commit. Cl
 
 ## 23. Run the tests
 
+[Seatline CI](.github/workflows/ci.yml) runs on pushes and pull requests. Open **Actions → Seatline CI** on GitHub to see both jobs or start a manual run. The backend job creates a temporary PostgreSQL database, applies migrations, checks the schema and reports test coverage. The frontend job installs from the lockfile, runs ESLint and Vitest and builds the app. No deployment credentials are needed.
+
 Use a new PowerShell window at the root. Finish steps 7–10 first. Pytest selects the separate test database. Its name and role must both end in `_test`.
 
 ```powershell
@@ -328,7 +330,7 @@ Remove-Item Env:VITE_API_ORIGIN
 
 ## 24. Test results and screenshots
 
-On 13 December 2026, **56 backend tests and 12 frontend tests passed**. Backend statement coverage was 93%. Ruff lint, ESLint and the production build passed. Four Python files had formatting differences. The [test report](docs/test-report.md) lists all 68 automated cases and five pending manual checks.
+On 13 December 2026, **56 backend tests and 12 frontend tests passed**. Backend statement coverage was 93%. Ruff lint, ESLint and the production build passed. Ruff formatting now passes for all 36 Python files. The [test report](docs/test-report.md) lists all 68 automated cases and five pending manual checks.
 
 These are real Chrome screenshots of the React app using simulated booking and ticket data. The illustrated ticket numbers are fictional.
 
@@ -337,6 +339,8 @@ These are real Chrome screenshots of the React app using simulated booking and t
 ![Two printable tickets for one booking](docs/digital-tickets.png)
 
 ## My AI Usage
+
+Codex configured GitHub Actions for the backend and frontend, ran the local checks and applied Ruff formatting to four Python files.
 
 Codex added regression tests for password complexity and staff ticket access, checked per-seat ticket labels and prepared the case-by-case report from Pytest and Vitest results.
 
@@ -374,7 +378,7 @@ git status -sb
 git log -1 --oneline
 git ls-files docs prompts
 $bundle = "Seatline-$(Get-Date -Format yyyyMMdd-HHmmss).bundle"
-git bundle create $bundle HEAD --branches
+git bundle create $bundle --all
 git bundle verify $bundle
 git bundle list-heads $bundle
 ```

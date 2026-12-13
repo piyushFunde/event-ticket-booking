@@ -21,7 +21,10 @@ def client():
 
 @pytest.fixture
 def account(client):
-    credentials = {"email": f"{uuid4().hex}@example.com", "password": "Aa1!" + token_urlsafe(24)}
+    credentials = {
+        "email": f"{uuid4().hex}@example.com",
+        "password": "Aa1!" + token_urlsafe(24),
+    }
     registration = client.post("/api/auth/register", json=credentials)
     assert registration.status_code == 201
     login = client.post("/api/auth/login", json=credentials)

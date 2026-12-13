@@ -10,7 +10,10 @@ from app.main import app
 
 
 def test_registered_user_can_log_in():
-    credentials = {"email": f"{uuid4().hex}@example.com", "password": "Aa1!" + token_urlsafe(24)}
+    credentials = {
+        "email": f"{uuid4().hex}@example.com",
+        "password": "Aa1!" + token_urlsafe(24),
+    }
     with TestClient(app) as client:
         registration = client.post("/api/auth/register", json=credentials)
         assert registration.status_code == 201
@@ -28,7 +31,10 @@ def test_registered_user_can_log_in():
 
 @pytest.mark.parametrize("unknown_account", [False, True])
 def test_invalid_credentials_receive_generic_denial(unknown_account):
-    credentials = {"email": f"{uuid4().hex}@example.com", "password": "Aa1!" + token_urlsafe(24)}
+    credentials = {
+        "email": f"{uuid4().hex}@example.com",
+        "password": "Aa1!" + token_urlsafe(24),
+    }
     with TestClient(app) as client:
         if not unknown_account:
             assert (
@@ -43,7 +49,10 @@ def test_invalid_credentials_receive_generic_denial(unknown_account):
 
 
 def test_login_issues_signed_token_with_fifteen_minute_lifetime():
-    credentials = {"email": f"{uuid4().hex}@example.com", "password": "Aa1!" + token_urlsafe(24)}
+    credentials = {
+        "email": f"{uuid4().hex}@example.com",
+        "password": "Aa1!" + token_urlsafe(24),
+    }
     with TestClient(app) as client:
         registration = client.post("/api/auth/register", json=credentials)
         assert registration.status_code == 201

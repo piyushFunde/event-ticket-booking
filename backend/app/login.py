@@ -48,7 +48,12 @@ def authenticate(request: LoginRequest, session: Session) -> User | None:
 def access_token(user_id: UUID, role: str, settings: JwtSettings) -> str:
     now = datetime.now(UTC)
     return jwt.encode(
-        {"sub": str(user_id), "role": role, "iat": now, "exp": now + timedelta(minutes=15)},
+        {
+            "sub": str(user_id),
+            "role": role,
+            "iat": now,
+            "exp": now + timedelta(minutes=15),
+        },
         bytes.fromhex(settings.signing_secret.get_secret_value()),
         algorithm="HS256",
     )
