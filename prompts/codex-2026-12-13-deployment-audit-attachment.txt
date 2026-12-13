@@ -1,0 +1,233 @@
+Seatline — Production Deployment Readiness Audit
+Verdict: 🟡 NOT READY for live production traffic
+The application is now ready for a controlled deployment, following the configuration fixes. Final production readiness depends on configuring the hosting environments and verifying the deployed application.
+
+No deployment was performed, no paid resources were created, and no production data was accessed or modified.
+1. Audit results
+Area	Status	Finding
+Environment variables	✅ Fixed	Added explicit production configuration
+JWT authentication	✅ Passed	HS256, 32-byte signing secret, 15-minute expiration
+Password security	✅ Passed	Argon2id password hashing
+PostgreSQL	✅ Configured	Production TLS and connection validation added
+Alembic migrations	✅ Passed locally	Latest migration matches test database schema
+Backend startup	✅ Passed locally	Uvicorn startup verified
+Frontend production build	✅ Passed	Configurable HTTPS API origin
+CORS	✅ Fixed	Restricted to one configured frontend origin
+HTTPS	✅ Configured	Compatible with Render and Vercel
+React Router refresh	✅ Fixed	Added Vercel SPA rewrite
+Database persistence	⚠️ Pending	Requires managed PostgreSQL and backup configuration
+Admin provisioning	✅ Passed inspection	Interactive, password-hidden provisioning command
+Hardcoded secrets	✅ Passed inspection	No matching credentials found in the automated scan
+Health check	✅ Implemented	Database-aware /health endpoint
+Live production connectivity	⚠️ Pending	Requires deployment
+2. Changes implemented
+File	Change
+backend/app/config.py	Production database target, TLS and environment validation
+backend/app/database.py	Connection pool health checking
+backend/app/main.py	Restricted CORS, startup validation and health endpoint
+backend/migrations/env.py	Production migration target
+frontend/App.jsx	Configurable API requests
+frontend/apiUrl.js	Centralized API URL construction
+frontend/vite.config.js	Reject invalid production API configuration
+frontend/vercel.json	React Router refresh support
+backend/tests/integration/test_deployment.py	Deployment regression tests
+frontend/deployment.test.js	Production API URL test
+README.md	Deployment instructions and AI disclosure
+The existing booking, authentication, event management and digital ticket business logic remains unchanged.
+3. Actual verification results
+Verification	Result
+Backend Pytest	✅ 50 passed
+Frontend Vitest	✅ 12 passed
+Total automated tests	62 passed
+Ruff lint	✅ Passed
+ESLint	✅ Passed
+Ruff formatting — changed backend files	✅ Passed
+Production Vite build	✅ Passed
+Clean frontend installation and build	✅ Passed
+pip check	✅ Passed
+Linux dependency resolution dry run	✅ Passed
+npm production dependency audit	✅ 0 reported vulnerabilities
+Alembic schema drift	✅ No changes detected
+Local Uvicorn health endpoint	✅ HTTP 200
+Missing production JWT secret	✅ Rejected
+Missing production API origin	✅ Build rejected
+Git diff checks	✅ Passed
+Existing non-blocking issues remain:
+- One Starlette TestClient deprecation warning.
+- Four pre-existing backend formatting discrepancies outside the deployment changes.
+Linux dependency resolution succeeded, although the backend has not yet been executed on Render's Linux infrastructure.
+4. Recommended deployment architecture
+                 User Browser
+                      │
+                    HTTPS
+                      │
+              ┌───────▼────────┐
+              │     Vercel     │
+              │  React + Vite  │
+              └───────┬────────┘
+                      │
+                HTTPS / JWT
+                      │
+              ┌───────▼────────┐
+              │     Render     │
+              │    FastAPI     │
+              └───────┬────────┘
+                      │
+              Private network
+                  PostgreSQL TLS
+                      │
+              ┌───────▼────────┐
+              │     Render     │
+              │ PostgreSQL 17  │
+              └────────────────┘
+This architecture works with the existing application without introducing additional infrastructure.
+5. Required environment variables
+Render — Backend
+Configure these under Environment in the Render web service.
+Variable	Value
+PYTHON_VERSION	3.14.10
+BOOKING_DB_TARGET	production
+POSTGRES_HOST	Render internal PostgreSQL hostname
+POSTGRES_PORT	5432
+POSTGRES_DB	Render database name
+POSTGRES_USER	Render database username
+POSTGRES_PASSWORD	Render database password
+JWT_SIGNING_SECRET	Secure random 64-character hexadecimal secret
+FRONTEND_ORIGIN	https://your-seatline-app.vercel.app
+Generate a fresh JWT secret locally using:
+py -3.14 -c "import secrets; print(secrets.token_hex(32))"
+Save the generated value directly in Render's environment settings. Never commit it or reuse the development JWT secret.
+Vercel — Frontend
+Variable	Value
+VITE_API_ORIGIN	https://your-seatline-api.onrender.com
+Do not include /api or a trailing slash.
+
+Never place database credentials or JWT signing secrets in Vercel's VITE_* variables. These values become accessible in the compiled browser application.
+6. Exact deployment steps
+These are instructions for when you approve deployment.
+Step A — Prepare GitHub
+The deployment fixes are currently on:
+
+codex/deployment-readiness
+
+Review and merge this branch into main before configuring production deployments from main. It includes the digital ticket feature history.
+
+Keep the GitHub repository private.
+Step B — Create Render PostgreSQL
+1. Open the Render Dashboard.
+2. Select New → Postgres.
+3. Configure:
+Setting	Value
+Name	seatline-db
+Database	seatline
+PostgreSQL version	17
+Region	Singapore, if available
+Plan	Select according to your approved budget
+4. Save the generated connection details securely.
+5. Use the internal hostname for backend connectivity.
+6. Restrict unnecessary external database access.
+Keep the API and PostgreSQL in the same region. Render supports encrypted internal connections using sslmode=require, which the new production configuration enforces. Render PostgreSQL documentation
+Step C — Deploy FastAPI to Render
+Select New → Web Service, authorize access to the private repository and configure:
+Setting	Value
+Name	seatline-api
+Branch	main, after approved merge
+Root Directory	backend
+Runtime	Python
+Region	Same as PostgreSQL
+Health Check Path	/health
+Build command
+python -m pip install --upgrade pip && python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime
+Pre-deploy command
+python -m alembic -x target=production upgrade head
+Start command
+python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
+Render requires the web service to bind to 0.0.0.0 and provides the port through its environment. Render web service documentation
+
+The dedicated pre-deploy command is available on eligible paid services. Render deployment documentation
+
+For a single-instance assessment deployment without that feature, the following combined startup command is an alternative:
+python -m alembic -x target=production upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
+Use a separate migration step for multi-instance production deployments.
+
+Add the backend environment variables listed earlier.
+Step D — Verify backend health
+After deployment, open:
+https://your-seatline-api.onrender.com/health
+Expected response:
+{
+  "status": "ok"
+}
+This endpoint checks database connectivity and the availability of the users, events, bookings and tickets tables.
+
+The locally executed health check returned HTTP 200.
+Step E — Deploy React to Vercel
+1. Open the Vercel Dashboard.
+2. Select Add New → Project.
+3. Import the private GitHub repository.
+4. Configure:
+Setting	Value
+Project name	seatline
+Framework preset	Vite
+Root directory	frontend
+Production branch	main, after approved merge
+Install command	npm ci
+Build command	npm run build
+Output directory	dist
+5. Configure VITE_API_ORIGIN with the actual Render HTTPS URL.
+6. Deploy.
+7. Copy the final Vercel production URL.
+8. Update FRONTEND_ORIGIN on Render to match that exact URL.
+The added vercel.json handles direct navigation and refreshing React Router pages using Vercel's documented SPA rewrite approach. Vercel Vite documentation
+7. Administrator provisioning
+The existing administrative workflow is suitable for controlled provisioning.
+
+From an authorized interactive backend shell, run:
+python -m app.provision_admin admin@example.com
+The command:
+- Prompts for the password without displaying it.
+- Requires password confirmation.
+- Uses the existing password hashing implementation.
+- Rejects duplicate email addresses.
+- Creates an administrator without exposing a public role-changing API.
+Use a new administrator email if that address is already registered.
+
+Do not deploy the local administrator promotion helper or demo seed scripts as production administration tools.
+8. Database persistence and backups
+For a real production release:
+- Use managed PostgreSQL.
+- Keep database storage independent of the web service filesystem.
+- Enable automated backups.
+- Confirm recovery points before migrations.
+- Test restoration into a separate database.
+- Restrict database access to authorized services and operators.
+Render provides point-in-time recovery and logical exports for paid PostgreSQL instances. Render backup documentation
+
+No backup or restoration was performed during this audit.
+9. GitHub status
+The repository was verified as private.
+Stage	Commit
+RED — deployment requirements	db0e0ba
+GREEN — deployment fixes	1e47eaf
+Both commits were pushed to the existing private GitHub repository under the established development workflow.
+- Remote and local commit hashes match.
+- Codex attribution included.
+- No credentials or conversation archives added.
+- No merge into main.
+- Existing unrelated local changes preserved.
+- No hosting deployment initiated.
+10. Remaining release checklist
+Requirement	Status
+Application code fixes	✅ Complete
+Automated testing	✅ Complete
+Production frontend build	✅ Complete
+Private GitHub feature branch	✅ Complete
+Approved merge into main	⏳ Pending
+Production environment variables	⏳ Pending
+Managed PostgreSQL configuration	⏳ Pending
+Production migrations	⏳ Pending
+Render deployment	⏳ Pending
+Vercel deployment	⏳ Pending
+Live authentication and booking verification	⏳ Pending
+Backup and recovery verification	⏳ Pending
+Recommendation: Proceed with a controlled assessment deployment once approved. The application-level blockers identified during this audit have been addressed. Keep the production readiness verdict at NOT READY until the hosted database, authentication, ticket booking, cancellation, administrator operations and browser refresh behavior have been verified end to end.
