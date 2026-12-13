@@ -1,309 +1,389 @@
-# Event Ticket Booking System
+# Seatline — Event Ticket Booking System
 
-An event ticket booking system for the Incubyte Software Craftsperson Intern take-home assessment. The original assessment defines the required booking behavior. The revised HLD/LLD provides the initial architecture.
+## 1. What Seatline does
 
-## Planned technology stack
+Seatline is a full-stack project for the Incubyte Software Craftsperson Intern assessment. A buyer can find an event, reserve seats and keep a record of the price paid. The main engineering problem is keeping the seat count correct when people book or cancel at the same time.
 
-| Area | Tools |
+## 2. Main features
+
+- **Buyers** can register, sign in, search upcoming events, book seats, view their bookings, print tickets and cancel eligible bookings.
+- **Administrators** can also create, edit and delete events, add seats and check tickets at entry.
+
+For a first run, create two accounts with different emails. Use one to manage events and the other to try the buyer experience.
+
+## 3. Technology stack
+
+| Part | Tools |
 | --- | --- |
-| Backend | Python 3.14.10, FastAPI, Pydantic |
-| Persistence | PostgreSQL, SQLAlchemy, Alembic |
-| Testing | Pytest |
-| Frontend | React, Tailwind CSS |
-| Development and CI | Docker, GitHub Actions |
+| Browser app | React, React Router, Vite, Tailwind CSS and custom CSS |
+| API | Python 3.14, FastAPI, Uvicorn and Pydantic |
+| Database | PostgreSQL 17.12 in Docker, Psycopg, SQLAlchemy and Alembic |
+| Security | Argon2id password hashes and signed JWT access tokens |
+| Checks | Pytest, pytest-cov, Ruff, Vitest, Testing Library and ESLint |
 
-## Engineering principles
+## 4. Project folders
 
-- Start each booking behavior with a failing test that expresses an assessment requirement.
-- Implement the smallest change that passes the test, then refactor with the tests green.
-- Add architecture as concrete requirements emerge.
-- Keep AI conversation histories and record how AI-assisted changes were verified.
+```text
+event-ticket-booking/
+  backend/
+    app/                   API, models and admin command
+    migrations/versions/   Database changes in order
+    tests/                 Unit and PostgreSQL integration tests
+    alembic.ini
+    pyproject.toml
+    constraints-win-py314.txt
+  frontend/                React pages, styles, tests and package-lock.json
+  docs/                    Screenshots and test report
+  prompts/                 AI conversation records and attachments
+  compose.yaml             PostgreSQL container and storage
+  .env.example             Development settings template
+  .env.test.example        Test settings template
+  AGENTS.md                Engineering and attribution rules
+```
 
-## Backend setup on Windows
+## 5. Install the prerequisites
 
-Use 64-bit CPython 3.14.10 and PowerShell. The Python launcher selects the interpreter explicitly when several versions are installed. Run these commands from the repository root:
+Use Windows PowerShell with Git, 64-bit Python 3.14.10 and the Python launcher, Node.js 22.17 with npm 10.9, and Docker Desktop running Linux containers. Start Docker Desktop before checking Docker.
 
 ```powershell
-Set-Location backend
+git --version
 py -3.14 --version
-py -3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip --version
-python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime --group dev
+node --version
+npm.cmd --version
+docker version
+docker compose version
 ```
 
-The verified environment uses pip 26.2.2. Activation puts this environment's Python first on the current shell's path. If activation is unavailable, use `.\.venv\Scripts\python.exe` in place of `python` for the commands in this section.
+Check that Docker shows a **Server** section. Leave ports 5433, 5434, 8000 and 5173 free.
 
-The two groups in `pyproject.toml` declare the direct dependencies this service needs. The `runtime` group supplies FastAPI, Uvicorn, database access, settings, and migration tools. The `dev` group adds tools for HTTP tests, coverage, and linting. Omit `--group dev` for a runtime-only installation. The constraints file pins the exact direct and transitive versions resolved for Windows x64 on Python 3.14.10. A constraint selects a version only when a group or one of its dependencies requests that package.
+## 6. Get the project
 
-Verify the active interpreter, imports, tools, pytest coverage plugin, and dependency consistency from `backend/`:
+The repository is private. Sign in to GitHub with an account that has access. This guide uses the development branch that contains the ticket and deployment work. If you received a Git bundle, use the bundle instructions at the end instead.
 
 ```powershell
-python -c "import sys, fastapi, httpx; print(sys.executable, sys.version); print(fastapi.__version__, httpx.__version__)"
-python -m uvicorn --version
-python -m pytest --version
-python -m ruff --version
-python -m pytest --help | Select-String -SimpleMatch '--cov-report='
-python -m pip check
+git clone --branch codex/deployment-readiness https://github.com/piyushFunde/event-ticket-booking.git
+Set-Location .\event-ticket-booking
+git status -sb
 ```
 
-## Backend tests and code quality
+The **project root** is the folder containing `compose.yaml`. Open each new PowerShell window in that folder. Keep the original folder name so Docker uses the same project and volume.
 
-From `backend/` with the virtual environment active, run:
+## 7. Set up local settings
+
+Run this once at the project root. It creates two private files from the templates. Each gets a different random database password and signing key. Nothing secret is printed. Existing files are left alone.
 
 ```powershell
-python -m pytest
-python -m ruff check .
-python -m ruff format --check .
-python -m ruff format .
+@'
+from pathlib import Path
+from secrets import token_hex
+
+for name in (".env", ".env.test"):
+    path = Path(name)
+    if path.exists():
+        print("Keeping", name)
+        continue
+    text = Path(name + ".example").read_text(encoding="utf-8")
+    text = text.replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD=" + token_hex(24))
+    text = text.replace("JWT_SIGNING_SECRET=", "JWT_SIGNING_SECRET=" + token_hex(32))
+    with path.open("x", encoding="utf-8") as file:
+        file.write(text)
+    print("Created", name)
+'@ | py -3.14 -
+git check-ignore .env .env.test
 ```
 
-Pytest discovers standard test files (`test_*.py` and `*_test.py`) under `tests/`. Put isolated behavior checks in `tests/unit/` and checks that exercise components together in `tests/integration/`. Pass either directory to pytest to run just that group. Importlib mode lets both directories use the same test filenames.
+| Setting | Development `.env` | Tests `.env.test` |
+| --- | --- | --- |
+| `POSTGRES_HOST` | Defaults to `127.0.0.1` | Defaults to `127.0.0.1` |
+| `POSTGRES_PORT` | 5433 | 5434 |
+| `POSTGRES_DB` | `event_ticket_booking` | `event_ticket_booking_test` |
+| `POSTGRES_USER` | `booking_dev` | `booking_test` |
+| `POSTGRES_PASSWORD` | Private generated value | Separate private value |
+| Signing key | `JWT_SIGNING_SECRET` | `TEST_JWT_SIGNING_SECRET` |
 
-Ruff checks import and statement errors (`E4`, `E7`, `E9`), undefined names and unused imports or variables (`F`), and import ordering (`I`). Two additional rules catch mutable argument defaults (`B006`) and closures that capture a changing loop variable (`B023`). The formatter uses Ruff's defaults. The `--check` command reports formatting differences, and `ruff format .` applies them.
+Both keys must be 64 hexadecimal characters. If files already existed, check for blank values privately. Keep these files out of Git. Shell variables override file settings, so use a fresh shell without database or production overrides. PostgreSQL uses the initial password when it creates its volume. Editing the file later will not change that password.
 
-Once application code and tests exist, generate a terminal report with missing line numbers and an HTML report:
+## 8. Start PostgreSQL
 
-```powershell
-python -m pytest --cov --cov-report=term-missing --cov-report=html
-```
-
-Open `backend/htmlcov/index.html` after running from `backend/`. Coverage measures backend source and omits tests, the virtual environment, and generated build and report directories. Coverage is opt-in and has no minimum threshold.
-
-## Local PostgreSQL
-
-Start Docker Desktop with its Linux engine. From the repository root, copy the environment template once if you are setting up a new checkout:
-
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-Set `POSTGRES_PASSWORD` in the ignored `.env` file to a unique local password before the first start. The example selects database `event_ticket_booking` and user `booking_dev`. PostgreSQL initializes these credentials when it creates the data directory.
+From the root, start the development database and the separate test database.
 
 ```powershell
 docker compose up -d --wait db
 docker compose ps db
 docker compose exec -T db psql -U booking_dev -d event_ticket_booking -Atc "SELECT 1"
-```
-
-The query should print `1`. If you change the example user or database name, use those values with `psql`. Host clients connect to `127.0.0.1:5433` with the password from `.env`. To use a different free host port, set `POSTGRES_PORT` before running Compose.
-
-Compose runs PostgreSQL 17.12 with a `pg_isready` health check. The named volume `postgres_data` stores the cluster at `/var/lib/postgresql/data`. Use `docker compose stop db` to stop it or `docker compose down` to remove the container and keep the volume. Adding `-v` to `down` deletes the volume and its database contents.
-
-### Development and test connections
-
-Both environments use the same Compose definition. The test project has its own PostgreSQL cluster, role, password, and named volume. For a fresh checkout, prepare the ignored test configuration from the repository root:
-
-```powershell
-if (!(Test-Path .env.test)) { Copy-Item .env.test.example .env.test }
-```
-
-Set a separate `POSTGRES_PASSWORD` in `.env.test`. Keep the test database and role names ending in `_test`. Run Compose from the repository root:
-
-```powershell
 docker compose --env-file .env.test -p event-ticket-booking-test up -d --wait db
+docker compose --env-file .env.test -p event-ticket-booking-test ps db
 ```
 
-| Target | Root settings file | Default host port | Database | Role |
-| --- | --- | --- | --- | --- |
-| Development | `.env` | 5433 | `event_ticket_booking` | `booking_dev` |
-| Test | `.env.test` | 5434 | `event_ticket_booking_test` | `booking_test` |
+Look for `healthy` and a query result of `1`. Each project has its own named volume. To stop them later, use `docker compose stop db` and `docker compose --env-file .env.test -p event-ticket-booking-test stop db` at the root. Avoid `down -v` because it deletes database storage.
 
-Pydantic Settings reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_PORT` from the selected file. `POSTGRES_HOST` defaults to `127.0.0.1`. Paths are resolved relative to the project; exported environment variables take precedence. Keep project-specific PostgreSQL variables in the two files when switching targets so shell overrides cannot mix their settings.
+## 9. Install the backend
 
-The application defaults to development. Pytest selects the test target before collecting modules. Test mode rejects development settings and requires the test database and role suffixes. The application builds a `postgresql+psycopg` URL from its individual fields so passwords with URL punctuation can be passed directly.
-
-From `backend/` with the virtual environment active, verify development connectivity and run the infrastructure tests:
+In **window 1**, start at the root. Stay in `backend` through step 11. Using the full Python path avoids PowerShell activation issues.
 
 ```powershell
-@'
-from contextlib import contextmanager
-from sqlalchemy import text
-from app.database import get_session
-
-with contextmanager(get_session)() as session:
-    print(session.scalar(text("SELECT 1")))
-'@ | python -
-python -m pytest -q tests/unit
-python -m pytest -q tests/integration
+Set-Location .\backend
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip --version
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime --group dev
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-### Migrations and transaction ownership
+Use pip 25.1 or later for dependency groups. The runtime group runs the API. The dev group adds tests and tools. The constraints file pins versions for Windows x64.
 
-PostgreSQL stores the data. Psycopg is the database driver, comparable to the PostgreSQL JDBC driver. SQLAlchemy provides the engine, connection pool, and ORM session; the session fills a role similar to JPA's persistence context. Each request gets a separate synchronous session. The use case owns its transaction, for example with `with session.begin():`. Ending a request closes the session and rolls back outstanding work.
+## 10. Create the database tables
 
-Alembic versions schema changes, much like Flyway. From `backend/`, inspect the selected database and compare it with `Base.metadata`:
+Alembic applies each missing database change in order. Run these commands in `backend`.
 
 ```powershell
-python -m alembic -x target=development current
-python -m alembic -x target=test current
-python -m alembic -x target=test check
+.\.venv\Scripts\python.exe -m alembic -x target=development upgrade head
+.\.venv\Scripts\python.exe -m alembic -x target=test upgrade head
+.\.venv\Scripts\python.exe -m alembic -x target=development current
+.\.venv\Scripts\python.exe -m alembic -x target=test check
 ```
 
-Once a failing assessment-defined test calls for a schema change, register the model with `Base.metadata` by importing its module in `migrations/env.py`. Generate a candidate revision against an up-to-date development database, review its upgrade and downgrade operations, apply it to test, and run the relevant tests before applying it to development:
+The current revision is `d17a20261213`. It also issues missing tickets for earlier bookings. The backfill preserves existing ticket numbers. Apply migrations before starting the API.
+
+## 11. Start FastAPI
+
+In window 1, run this from `backend` and leave it running.
 
 ```powershell
-python -m alembic -x target=development revision --autogenerate -m "describe the schema change"
-python -m alembic -x target=test upgrade head
-python -m pytest -q tests/integration
-python -m alembic -x target=development upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-From the repository root, use the backend interpreter and add `-c backend/alembic.ini` before `-x`. Connection credentials come from the selected settings file or environment.
+Open [health](http://127.0.0.1:8000/health). Expect `{"status":"ok"}`. The check needs all four application tables. Open [API documentation](http://127.0.0.1:8000/docs) to explore requests. If a route is missing, make sure an old server is not still using port 8000.
 
-## Current development status
+## 12. Install the frontend
 
-### Digital tickets and entry
-
-Run the Alembic upgrade for each local database before using tickets. Revision
-`d17a20261213` issues one random ticket number per seat, including earlier
-bookings. Repeating the backfill preserves the original numbers and statuses.
-
-In **My bookings**, select **View Ticket** to see the passes for a confirmed
-booking. The holder is the account email. **Print tickets** opens the browser
-print dialog, where supported browsers also offer Save as PDF. Keep the numbers
-private. A cancellation invalidates every pass, and using any pass closes
-cancellation for that booking.
-
-Administrators open **Verify tickets**, select the event, enter a number and
-choose **Check ticket**. **Mark as used** rechecks eligibility under the same
-booking lock used during cancellation. Admit the attendee only after seeing
-**Entry recorded**. Staff can select events after their scheduled start.
-
-Owners use `GET /api/bookings/{booking_id}/tickets`. Staff use
-`GET /api/tickets/events`, then `POST /api/tickets/lookup` and
-`POST /api/tickets/verify` with JSON fields `event_id` and `number`.
-
-### Run Seatline locally
-
-Use Node.js 22.17 and npm 10.9, Python 3.14.10 and Docker Desktop. Complete the backend dependency and root `.env` setup described above, including the JWT key below. From the repository root in PowerShell, run
+Open **window 2** at the root.
 
 ```powershell
-docker compose up -d --wait db
-Set-Location backend
-.\.venv\Scripts\python -m alembic -x target=development upgrade head
-.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Set-Location .\frontend
+npm.cmd ci
 ```
 
-In a second terminal from the repository root, run
+## 13. Start React
+
+Stay in `frontend` and leave this command running.
 
 ```powershell
-Set-Location frontend
-npm ci --legacy-peer-deps
-npm run dev
+npm.cmd run dev -- --port 5173 --strictPort
 ```
 
-Open the URL printed by Vite. Its development server forwards `/api` to `http://127.0.0.1:8000`. Set `$env:API_TARGET` before starting Vite to select another trusted backend. A built SPA needs same-origin routing for `/api` and an index fallback for client routes. Keep secrets exclusively on the server.
+Vite forwards `/api/` requests to `http://127.0.0.1:8000`. Leave `VITE_API_ORIGIN` unset for local use. `API_TARGET` can override the development proxy if you use a different trusted API.
 
-Create a regular account with **Create account**. Provision a separate administrator using the interactive command below, sign in and create a future event under **Admin**. Administrators can edit details, add seats and confirm deletion. Regular users can search upcoming events, review the total before booking and cancel eligible tickets under **My bookings**.
+## 14. Open Seatline
 
-The SPA stores the bearer token in `sessionStorage` so refreshing the page preserves the active session until the 15-minute token expires or the user signs out. The login response header `X-Account-Role` controls navigation. PostgreSQL remains authoritative for permissions. Dates use the browser's local time, with UTC offsets sent to the API. The UI assumes INR because the API has no currency field.
+Go to [http://localhost:5173](http://localhost:5173). Keep both windows running. To stop either server, press **Ctrl+C** in its window.
 
-From `frontend/`, run `npm test`, `npm run lint` and `npm run build`. The sprint verified six mocked component cases and 43 backend tests. Chrome exercised the live API against isolated PostgreSQL, including inventory conflicts, cancellation and expiry. The sign-in photograph is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
+## 15. Register and sign in
 
-### Authentication and events
+1. Select **Create account**. Use a buyer email such as `buyer@example.com`.
+2. Choose a unique password of 8–128 characters with an uppercase letter, a lowercase letter, a digit and a special character.
+3. Select **Register**. When the success message appears, enter the same email and password and select **Sign in**.
+4. Open **Events**. A new database starts empty. Use the next steps to add an event.
 
-Send the login token as an `Authorization: Bearer <token>` header. Event routes verify the signature, expiration and current account in PostgreSQL. Missing or invalid credentials return 401. A signed-in user without the administrator role receives 403 on event writes.
+**Public registration always creates a normal user**, even for `admin@example.com`. An email address does not grant permissions.
 
-Run `python -m alembic -x target=development upgrade head` from `backend/` to create the event table. An operator with database access can create an administrator by running `python -m app.provision_admin admin@example.com` in an interactive terminal. The command prompts for the password and rejects an existing email. Public registration always creates a regular user.
+## 16. Create an administrator
 
-| Endpoint | Access | Success |
+Open **window 3** at the root. Use this command for a **new** administrator.
+
+```powershell
+Set-Location .\backend
+.\.venv\Scripts\python.exe -m app.provision_admin admin@example.com
+```
+
+Type a new password at the hidden prompt, then type it again. Use at least 15 characters with all four character types to satisfy both the validator and the command's guidance. Never pass a password on the command line. The command rejects an email already in use.
+
+### If the address already belongs to a normal user
+
+The reviewed local helper changes only the role of an existing account. It checks the local Docker cluster and locks the user row before changing it. The password and bookings stay intact. Run this only for an account you control, from `backend` in window 3.
+
+```powershell
+if ((Test-Path .\promote_local_admin.py) -and (Test-Path .\seed_demo.py)) {
+    .\.venv\Scripts\python.exe .\promote_local_admin.py admin@example.com
+} else {
+    Write-Host "Local promotion helpers are absent. Use a different new admin email."
+}
+```
+
+Both helpers are included in this branch. If you have an older checkout without them, keep the existing account and use `.\.venv\Scripts\python.exe -m app.provision_admin staff@example.com` for a separate, unused email instead.
+
+## 17. Open the Admin Panel
+
+1. Select **Sign out** in the top navigation.
+2. Select **Sign in**. Enter `admin@example.com` and the password you chose. For a promoted account use the original password. If you created a different administrator, use that email.
+3. Look for the **Admin** badge and select **Manage events**. This is the Admin Panel. Signing in again refreshes your session after promotion.
+
+## 18. Manage events
+
+1. **Create.** Scroll below the table to **Add event**. Enter a unique code such as `DEMO-01`, a name, venue, category, future date and time, ticket price and seats available. Select **Save event**.
+2. **Edit.** Select **Edit** beside the event. Change its details and select **Save event**. After a booking exists, keep the seat count unchanged here.
+3. **Add seats.** Choose **Add seats**, enter a positive whole number and confirm with **Add seats**. The event must still be upcoming.
+4. **Delete.** Choose **Delete** and then **Confirm delete**. Only events without booking history can be deleted. For practice, use a second event and keep the first for booking.
+5. **Check entry.** In **Verify tickets**, select an event, enter the ticket number and choose **Check ticket**. Choose **Mark as used** only when admitting the holder. Wait for **Entry recorded**. A ticket cannot be used twice.
+
+## 19. Search, book and cancel
+
+1. Sign out and sign in as the buyer. Open **Events**, enter a name or select a category. Open **Filters** for venue, dates and price. Select **Search**.
+2. Choose **Book tickets** on an available event. Set the quantity, review the total and select **Confirm booking**.
+3. Open **My bookings** and choose **View Ticket**. Each seat has a separate ticket. **Print tickets** opens the browser print dialog. Choose Save as PDF if available. Keep ticket numbers private.
+4. To test cancellation, use a confirmed booking before the event starts and before any ticket is used. Choose **Cancel booking**, then **Yes, cancel booking**. The seats return to inventory and the tickets become invalid.
+
+Dates display in your browser's time zone. The interface uses Indian rupees. The API does not store a currency field.
+
+## 20. Optional local demo events
+
+A fresh database has no demo events. The included [demo script](backend/seed_demo.py) checks that it is connected to the local development cluster. **Never run it against production.** It requires the development defaults in step 7, local Docker, the migrated schema and the dev dependencies. In window 3, from `backend`, run the following.
+
+```powershell
+if (Test-Path .\seed_demo.py) {
+    .\.venv\Scripts\python.exe .\seed_demo.py
+} else {
+    Write-Host "Demo script unavailable. Add events in Manage events instead."
+}
+```
+
+The helper checks the database, user, port and Docker cluster identity. It uses a temporary administrator and the event API. Reruns skip matching codes and names without resetting seats or bookings. A conflicting name or a missing event whose date has passed stops the import.
+
+| Code | Fictional event | Category | Venue | 2027 date and time (IST) | Price | Initial seats |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| SL27-NEON | Neon Nights Live | Concert | Prism Fields | 9 Jan 19:00 | ₹799 | 100 |
+| SL27-DEV | DevSummit Pune 2027 | Conference | Orchid Forum | 16 Jan 09:30 | ₹1,499 | 60 |
+| SL27-MATCH | Pune Strikers vs Mumbai Meteors | Sports | Comet Stadium | 23 Jan 18:00 | ₹499 | 2 |
+| SL27-RAIN | The Last Monsoon | Theatre | Cloudburst Playhouse | 30 Jan 19:30 | ₹650 | 35 |
+| SL27-ACOUSTIC | Acoustic Evening | Concert | Copper Strings Cafe | 6 Feb 18:30 | ₹399 | 0 |
+| SL27-AI | AI Builders Meetup | Conference | Lattice Hall | 13 Feb 10:00 | ₹999 | 150 |
+| SL27-RUN | Pune City Marathon | Sports | Sunrise Loop Park | 21 Feb 06:00 | ₹299 | 200 |
+| SL27-LAUGH | Laugh Out Loud | Theatre | Marigold Stage | 27 Feb 20:00 | ₹549 | 50 |
+
+## 21. The 11 core REST API endpoints
+
+Use [Swagger UI](http://127.0.0.1:8000/docs) to try these routes. Log in first and paste only the returned `access_token` into **Authorize**. The browser sends `Authorization: Bearer <token>`. Replace ID placeholders with UUIDs from earlier responses.
+
+| Method and path | Access | Request and successful result |
 | --- | --- | --- |
-| `POST /api/events` | Administrator | 201 with the created event |
-| `GET /api/events` | Signed-in user | 200 with upcoming events |
-| `GET /api/events/search` | Signed-in user | 200 with matching upcoming events |
-| `PUT /api/events/{id}` | Administrator | 200 with the replacement event |
-| `DELETE /api/events/{id}` | Administrator | 204 |
+| `POST /api/auth/register` | Public | Send `email` and `password`. 201 returns the user ID, normalized email and role. |
+| `POST /api/auth/login` | Public | Send `email` and `password`. 200 returns `access_token` and `token_type`. |
+| `POST /api/events` | Admin | Send all event fields. 201 returns the new event. |
+| `GET /api/events` | Signed in | 200 returns upcoming events. |
+| `GET /api/events/search` | Signed in | Supply query filters. 200 returns matching upcoming events. |
+| `PUT /api/events/{event_id}` | Admin | Send all event fields. 200 returns the updated event. |
+| `DELETE /api/events/{event_id}` | Admin | 204 with no response body. |
+| `POST /api/events/{event_id}/book` | Signed in | Send `{"tickets":2}`. 201 returns a confirmed booking. |
+| `GET /api/bookings/me` | Signed in | 200 returns your booking history. |
+| `POST /api/bookings/{booking_id}/cancel` | Owner | No body. 200 returns the cancelled booking. |
+| `POST /api/events/{event_id}/add-seats` | Admin | Send `{"seats":50}`. 200 returns the updated event. |
 
-Event writes take `code`, `name`, `venue`, `category`, `scheduled_at`, `ticket_price` and `available_seats`. Codes are trimmed and unique, with case preserved. Use a timestamp with a UTC offset and a nonnegative decimal price with up to two fractional digits. Responses represent prices as decimal strings. Duplicate codes return 409, invalid input returns 422 and missing event IDs return 404.
+**Event fields.** Send `code`, `name`, `venue`, `category`, `scheduled_at`, `ticket_price` and `available_seats`. Codes are trimmed, unique and case-sensitive. Include a time zone offset in the timestamp. Use a nonnegative price with up to two decimal places. Prices come back as decimal strings. Seat additions and bookings require positive whole numbers.
 
-Search combines case-insensitive substring matches for `name`, `venue` and `category` with inclusive `date_from`, `date_to`, `min_price` and `max_price` bounds. Date bounds use timestamps with a UTC offset. Results are ordered by scheduled time and then ID.
+**Search.** Combine `name`, `venue` and `category` for case-insensitive partial matches. The bounds `date_from`, `date_to`, `min_price` and `max_price` are inclusive. Results are sorted by scheduled time and then ID.
 
-### Booking and inventory
+**Common errors.** 401 means sign in again or check your credentials. 403 means the role lacks permission. 404 can mean the booking belongs to another user. 409 covers duplicate emails or codes, insufficient seats and other conflicts. 422 means invalid input, including a role supplied during registration.
 
-Apply migration `5e0fadd966d0` with the upgrade command above. Use a bearer token for every request and replace the example IDs with UUIDs.
+**Additional routes.** Owners use `GET /api/bookings/{booking_id}/tickets`. Staff use `GET /api/tickets/events`, `POST /api/tickets/lookup` and `POST /api/tickets/verify`. Both staff POST requests take `event_id` and `number`. The readiness endpoint is `GET /health`.
 
-| Request | JSON body | Success |
-| --- | --- | --- |
-| `POST /api/events/{id}/book` | `{"tickets": 2}` | 201 with the confirmed booking |
-| `GET /api/bookings/me` | None | 200 with the caller's booking history |
-| `POST /api/bookings/{id}/cancel` | None | 200 with the cancelled booking |
-| `POST /api/events/{id}/add-seats` | `{"seats": 50}` | 200 with the updated event, administrators only |
+## 22. How Seatline protects bookings
 
-Quantities must be positive JSON integers. Each booking snapshots the event code, name, venue, scheduled time and decimal unit and total prices. The current event start time governs booking and cancellation. Only the owner can cancel. A missing or unowned booking returns 404. Insufficient seats, a started event, repeated cancellation and capacity overflow return 409.
+- **One transaction.** The API saves the booking, issues one ticket per seat and reduces availability together. If a step fails, PostgreSQL rolls back the changes.
+- **One writer at a time.** PostgreSQL locks the event row with `SELECT FOR UPDATE`. If two buyers request the last seat, the second waits and sees the new count. One succeeds and the other gets a conflict.
+- **Original price.** Two seats at ₹500 cost ₹1,000. If an admin changes the price to ₹700, the earlier booking still shows ₹1,000. The booking stores the original unit price, total and event details. Decimal values avoid floating-point rounding errors.
+- **Cancellation and entry.** Cancellation locks the event and booking, checks the current event start time and restores seats only once. Verification also locks the booking. Checking in and cancelling cannot both succeed for the same ticket. Seat additions leave room for outstanding cancellations.
 
-PostgreSQL locks the event row with `SELECT FOR UPDATE` before changing inventory. Cancellation then locks the booking and checks its status. One transaction records cancellation and restores its seats exactly once. Seat additions reserve integer capacity for outstanding cancellations.
+Each request gets a SQLAlchemy session. The operation decides when to commit. Closing the session rolls back unfinished work. Psycopg connects to PostgreSQL and Alembic tracks schema versions.
 
-The original assessment and revised HLD/LLD were unavailable. Project decisions include the field names, search semantics and a 409 deletion conflict for any booking history, including cancelled tickets. Events without bookings can be deleted. Once a booking exists, PUT rejects changes to available seats so stale edits cannot overwrite inventory.
+## 23. Run the tests
 
-Phase 2.1 implements the login endpoint identified in the phase brief. Send JSON with `email` and `password` to `POST /api/auth/login`. Success returns HTTP 200 with `access_token` and `token_type` set to `bearer`. An unknown email and an incorrect password both return HTTP 401 with the same generic error and a `WWW-Authenticate: Bearer` header.
+Use a new PowerShell window at the root. Finish steps 7–10 first. Pytest selects the separate test database. Its name and role must both end in `_test`.
 
-For local setup, generate two independent 32-byte random keys with a secure generator and encode each as 64 hexadecimal digits. Store the development key as `JWT_SIGNING_SECRET` in the ignored root `.env` and the test key as `TEST_JWT_SIGNING_SECRET` in `.env.test`. Both tracked templates leave the values blank. Keep these keys private.
+```powershell
+Set-Location .\backend
+.\.venv\Scripts\python.exe -m alembic -x target=test check
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+```
 
-The project uses HS256 and limits access tokens to 15 minutes. The signed claims contain the account UUID (`sub`), UTC issuance time (`iat`) and expiration (`exp`). Future protected endpoints will look up the current role in PostgreSQL. These contract and token choices follow the phase brief. The original assessment and revised HLD/LLD remain unavailable for independent verification.
+To run a smaller group, add `tests/unit` or `tests/integration` to the Pytest command. Ruff checks imports, common Python errors, mutable defaults and loop variables captured by functions. The format check leaves files unchanged. Use `.\.venv\Scripts\python.exe -m ruff format .` only if you intend to edit files.
 
-The registration integration suite covers email normalization, missing and invalid fields, password length boundaries, validation-error privacy, and committed Argon2id hashes. Two simultaneous requests for the same normalized email must produce one HTTP 201, one HTTP 409, and one committed account. The concurrency test synchronizes independent PostgreSQL connections immediately before insert.
+For optional backend coverage, run these commands in `backend`. There is no minimum coverage threshold.
 
-The project returns HTTP 409 Conflict when a registration repeats a normalized email. The original account keeps its ID, role, and password. This is a project design decision pending verification against the assessment.
+```powershell
+.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing --cov-report=html
+Start-Process .\htmlcov\index.html
+```
 
-Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` and `password`. A successful registration returns HTTP 201 with a UUID `id`, the lowercase email and the role `user`. The database enforces email uniqueness. Extra fields are rejected. The local password policy accepts 15–128 characters with no composition rules. This policy is an implementation choice pending verification against the original assessment and revised HLD/LLD, which were unavailable.
+Run the frontend checks from the same window. The HTTPS address below is a placeholder for a build check. The generated files cannot reach a real service at that address.
 
-Before running registration tests on a new database, run `python -m alembic -x target=test upgrade head` from `backend/`. Registration uses Argon2id with a library-generated salt. Password verification checks a candidate against the stored hash; there is no decryption key.
+```powershell
+Set-Location ..\frontend
+npm.cmd test
+npm.cmd run lint
+$env:VITE_API_ORIGIN = "https://api.example"
+npm.cmd run build
+Remove-Item Env:VITE_API_ORIGIN
+```
 
-## Production configuration
+## 24. Test results and screenshots
 
-Build from `frontend/` with `npm ci` and `npm run build`. Set `VITE_API_ORIGIN` to the public HTTPS backend origin without a path or trailing slash. This public value is compiled into the bundle. Keep secrets out of Vite. Serve `dist/` with the included Vercel rewrite.
+On 13 December 2026, **50 backend tests and 12 frontend tests passed**. Ruff lint, ESLint and the production build passed. Four Python files had formatting differences. See the [test report](docs/test-report.md) for warnings, checks and scope.
 
-Run the backend from `backend/` with Python 3.14.10. Set `BOOKING_DB_TARGET=production`, `FRONTEND_ORIGIN` (one HTTPS origin), a random 32-byte `JWT_SIGNING_SECRET` encoded as 64 hex digits, and separate `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` variables. Use Render's internal database hostname in the same region. Production requires TLS and ignores local dotenv files.
+These are real Chrome screenshots of the React app using simulated booking and ticket data. The illustrated ticket numbers are fictional.
 
-1. Install with `python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime` using pip 25.1 or newer.
-2. Confirm a recovery point and run `python -m alembic -x target=production upgrade head` once before releasing the new service version.
-3. Start with `python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. Check `/health` and verify a real login from the configured frontend.
+![My bookings with a confirmed booking and View Ticket action](docs/my-bookings.png)
+
+![Two printable tickets for one booking](docs/digital-tickets.png)
 
 ## My AI Usage
 
-Codex also assisted with local demo event seeding, administrator troubleshooting and the conversation archive audit. The local helper scripts are outside the committed application. The dated JSONL files in `prompts/` continue the frontend archive through the deployment audit. Their numeric filename prefixes identify the first native message ordinal. The final-sprint brief records a request, not evidence that every submission step ran.
+ChatGPT helped with architecture review, early development planning and review of the backend setup. Codex helped set up Git, Docker, Python, PostgreSQL and migrations. It wrote and ran tests, implemented the API and React screens, and helped debug registration, booking races, dialogs and ticket lookup. It also assisted with local demo data, administrator setup, deployment checks, archive review and this guide.
 
-The original ChatGPT planning and review exports are missing. Commit `864a846` credits Codex, but no matching conversation was located for that work. Local paths were redacted in the current archive files. Earlier Git revisions retain their original contents.
+**What the history shows.** The first registration and login tests failed with 404 before their endpoints existed. Duplicate registration already returned 409 on the first run, so its test became regression coverage. These cases show why the observed failure matters when describing a TDD cycle. A second lesson came from the frontend. A production build passed while the development proxy sent a JavaScript module to FastAPI. Loading the page in Chrome exposed that difference.
 
-Codex audited deployment configuration, added production settings, CORS, a database readiness probe and Vercel routing, and ran local tests and build checks. No hosted deployment was performed.
+Reviewed records in [prompts](prompts/) include the [frontend sprint](prompts/codex-react-frontend.jsonl), [demo and admin work](prompts/codex-2026-12-13-3339-demo-events-and-admin.jsonl), [dialog fixes](prompts/codex-2026-12-13-3480-modal-fixes.jsonl), [ticket implementation](prompts/codex-2026-12-13-3635-digital-tickets-and-view-ticket.jsonl) and [deployment audit](prompts/codex-2026-12-13-4015-deployment-audit.jsonl). The dated records end with the deployment audit. The original ChatGPT exports and the conversation for commit `864a846` are missing. No replacement messages were created.
 
-Codex traced a local ticket lookup failure to an outdated API process, reran the existing ticket backfill, and tested the View Ticket link and icon.
+Codex-assisted commits follow the [Git attribution rules](AGENTS.md#git-attribution) and use `Co-authored-by: Codex <noreply@openai.com>`. An earlier shared address linked to an unrelated GitHub account. Historical commits were preserved.
 
-Codex added per-seat ticket issuance, backfill, printable passes and staff
-verification. It tested competing admissions with PostgreSQL and checked the
-responsive screens in Chrome using mocked API responses.
+## 25. Known limitations and optional deployment
 
-Codex implemented the React interface, Vite proxy, role response header and mocked component tests. Codex ran the backend regression suite, exercised the SPA with Chrome at three viewport widths and documented the local workflow.
+- The revised HLD/LLD was available locally. The original assessment was unavailable for an independent comparison. The 11 core routes above reflect the implementation. Treat the precise search rules and refusal to delete events with booking history as project decisions.
+- The app uses signed HS256 tokens that expire after 15 minutes. Refreshing the tab keeps the session in `sessionStorage`. Sign in again after expiry. The `X-Account-Role` login header helps choose navigation. The API checks the current database role. Passwords are hashed with Argon2id.
+- The [promotion helper](backend/promote_local_admin.py) and demo script require the default local Docker setup. The admin command's error text still mentions 15 characters. The shared registration validator enforces 8–128 characters and all four character types.
+- The project has no organizer approval workflow. No live deployment is claimed. The sign-in photo is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
 
-ChatGPT assisted with the initial architecture review and development planning. I used Codex to check the GitHub repository, clone it into the project folder, inspect Git history, and check Docker Engine availability. Codex also drafted the repository layout, ignore rules, README, and project instructions. It checked sample paths with `git check-ignore` to verify that local artifacts are ignored and that conversation histories and test reports can be tracked.
+### Optional hosting
 
-GitHub linked the shared noreply address used during the earlier repository setup to an unrelated person's account. Future Codex-assisted commits use `Co-authored-by: Codex <noreply@openai.com>` under the project's [Git attribution rules](AGENTS.md#git-attribution).
+1. **Render backend.** Use `backend`, Python 3.14.10 and pip 25.1 or newer. Install with `python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime`. These pins were tested on Windows. Linux dependency resolution was checked separately.
+2. Set `BOOKING_DB_TARGET=production` and `FRONTEND_ORIGIN` to one exact HTTPS frontend origin. Supply a fresh `JWT_SIGNING_SECRET` and separate `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` settings through the host. Use the internal PostgreSQL hostname in the same region. Production requires TLS and ignores local dotenv files.
+3. Confirm backups and a recovery point. Run `python -m alembic -x target=production upgrade head` once before release. The Render start command is `python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. Check `/health`.
+4. **Vercel frontend.** Use `frontend`, `npm ci`, `npm run build` and output folder `dist`. Set `VITE_API_ORIGIN` to the real HTTPS backend origin without a trailing slash or path. Vite embeds this value in public JavaScript. Never put secrets in `VITE_*`. The included rewrite supports browser refreshes. Verify sign-in, deep links and booking against the hosted API before sharing it.
 
-For Phase 0.2, ChatGPT assisted with the development plan. Codex created the virtual environment, resolved and installed the dependencies, checked all 26 installed dependency versions against the pins, verified the tools and coverage plugin, and documented the setup.
+## 26. Submission and Git bundle
 
-ChatGPT reviewed the Phase 0.2 execution report. For Phase 0.3, Codex configured pytest, Ruff, and coverage and documented how to run each tool.
+A Git bundle carries committed history. It excludes pending edits, ignored environment files, local databases and untracked scripts. Earlier commits can still contain local paths. Keep the bundle private and review it before sending it.
 
-For Phase 0.4, Codex configured PostgreSQL with Docker Compose and verified an authenticated host connection on Windows. A stored verification marker survived a container restart. Codex removed the marker afterward.
+1. From the project root, inspect the branch and confirm the expected report, screenshots and reviewed conversations are committed. Resolve any missing submission files before packaging.
+2. Create and verify a new bundle. The timestamp helps keep earlier copies intact.
 
-For Phase 0.5, Codex resolved the database dependencies, configured synchronous sessions and Alembic, and prepared an isolated PostgreSQL test cluster. It checked both cluster identities, ran real database connectivity and rollback checks, and documented the setup.
+```powershell
+git status -sb
+git log -1 --oneline
+git ls-files docs prompts
+$bundle = "Seatline-$(Get-Date -Format yyyyMMdd-HHmmss).bundle"
+git bundle create $bundle HEAD --branches
+git bundle verify $bundle
+git bundle list-heads $bundle
+```
 
-For registration preparation, Codex added the FastAPI entry point used by TestClient.
+3. To test the bundle, clone it into a new folder. If you received a bundle, first open PowerShell in its folder and set `$bundle` to its actual filename.
 
-Codex wrote and ran the first registration acceptance test. The request returned HTTP 404 at the assertion expecting 201. The five infrastructure tests passed on the isolated test configuration.
+```powershell
+git clone $bundle Seatline-review
+Set-Location .\Seatline-review
+git log -1 --oneline
+git ls-files docs prompts
+```
 
-For GREEN, Codex reproduced that failure, implemented registration and the users migration, and verified the unchanged test, committed row, password hash, and test cleanup against isolated PostgreSQL.
-
-For Phase 1.2, Codex added a duplicate-registration acceptance test. It passed on its first run against the existing implementation.
-
-For Phase 1.3, Codex added and ran a regression test verifying that a public registration request with `"role": "admin"` returns HTTP 422 and leaves no account for that email in PostgreSQL.
-
-For Phase 1.4, Codex added the validation, persistence, and concurrency tests. All ten new cases passed on first execution against the existing registration implementation.
-
-For Phase 2.1, Codex wrote and ran the first login acceptance test. Registration succeeded on isolated PostgreSQL, then login returned HTTP 404 at the assertion expecting 200. The original 18 tests passed separately.
-
-For the login GREEN commit, Codex implemented password verification, JWT signing and separate environment keys. Codex ran the unchanged acceptance test and all 19 tests, verified the signature, claims and invalid-credential responses against isolated PostgreSQL, and checked Ruff, dependencies and Alembic schema drift.
-
-For the deadline sprint, Codex added login regression coverage, reconciled the parallel login merges and implemented the tested bearer authorization, offline administrator provisioning and PostgreSQL event operations. Codex wrote and ran the acceptance cases, verified the test migration and documented the event contract decisions.
-
-Codex wrote and executed the booking and cancellation acceptance tests, implemented the API and migration, and verified inventory races with independent PostgreSQL connections. The booking sprint suite passed 42 tests, including three concurrency cases for inventory. The existing Starlette TestClient deprecation warning remains.
+4. Compare the commit ID with the intended submission. Follow steps 7–15 in the new folder. Keep the original database containers stopped if they use the same ports. A different folder name gives Compose a different default development volume. The explicitly named test project is shared unless you choose a separate project name.
