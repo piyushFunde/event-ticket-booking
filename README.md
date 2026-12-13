@@ -1,9 +1,10 @@
-[event-ticket-booking-design-revised.pdf](https://github.com/user-attachments/files/36286366/event-ticket-booking-design-revised.pdf)
 # Seatline — Event Ticket Booking System
 
 ## 1. What Seatline does
 
 Seatline is a full-stack project for the Incubyte Software Craftsperson Intern assessment. A buyer can find an event, reserve seats and keep a record of the price paid. The main engineering problem is keeping the seat count correct when people book or cancel at the same time.
+
+Initial HLD/LLD design reference: [event-ticket-booking-design-revised.pdf](https://github.com/user-attachments/files/36286366/event-ticket-booking-design-revised.pdf).
 
 ## 2. Main features
 
@@ -404,5 +405,3 @@ git ls-files docs prompts
 ```
 
 4. Compare the commit ID with the intended submission. Follow steps 7–15 in the new folder. Keep the original database containers stopped if they use the same ports. A different folder name gives Compose a different default development volume. The explicitly named test project is shared unless you choose a separate project name.
-
-[event-ticket-booking-design-revised.pdf](https://github.com/user-attachments/files/36286376/event-ticket-booking-design-revised.pdf)
