@@ -252,6 +252,8 @@ Before running registration tests on a new database, run `python -m alembic -x t
 
 ## My AI Usage
 
+Codex traced a local ticket lookup failure to an outdated API process, reran the existing ticket backfill, and tested the View Ticket link and icon.
+
 Codex added per-seat ticket issuance, backfill, printable passes and staff
 verification. It tested competing admissions with PostgreSQL and checked the
 responsive screens in Chrome using mocked API responses.
