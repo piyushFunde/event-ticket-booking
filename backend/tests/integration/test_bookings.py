@@ -161,6 +161,48 @@ def test_only_admin_can_add_valid_seats(inventory):
     )
 
 
+def test_only_staff_can_list_started_events_for_entry(inventory):
+    client, event, owner, _, admin, session = inventory
+    event.scheduled_at = datetime.now(UTC) - timedelta(minutes=5)
+    session.flush()
+
+    path = "/api/tickets/events"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=owner).status_code == 403
+    response = client.get(path, headers=admin)
+    assert response.status_code == 200
+    assert {
+        "id": str(event.id),
+        "code": event.code,
+        "name": event.name,
+    } in response.json()
+
+
+def test_ticket_preview_is_private_and_does_not_admit(inventory):
+    client, event, owner, _, admin, _ = inventory
+    booking = client.post(
+        f"/api/events/{event.id}/book", json={"tickets": 1}, headers=owner
+    )
+    assert booking.status_code == 201
+    path = f"/api/bookings/{booking.json()['id']}/tickets"
+    passes = client.get(path, headers=owner)
+    assert passes.status_code == 200
+    assert passes.headers["Cache-Control"] == "no-store"
+    data = {"event_id": str(event.id), "number": passes.json()[0]["number"]}
+
+    lookup = "/api/tickets/lookup"
+    assert client.post(lookup, json=data).status_code == 401
+    assert client.post(lookup, json=data, headers=owner).status_code == 403
+    preview = client.post(lookup, json=data, headers=admin)
+    assert preview.status_code == 200
+    assert preview.json() == {
+        "event_name": event.name,
+        "matches": True,
+        "status": "confirmed",
+    }
+    assert client.get(path, headers=owner).json() == passes.json()
+
+
 def test_per_seat_entry_and_ownership(inventory):
     client, event, owner, other, admin, session = inventory
     booking = client.post(

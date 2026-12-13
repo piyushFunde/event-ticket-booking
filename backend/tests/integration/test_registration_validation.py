@@ -42,6 +42,24 @@ def test_invalid_registration_creates_no_account(invalid, isolate_http_writes):
     assert isolate_http_writes.scalar(count_users) == before
 
 
+@pytest.mark.parametrize("missing", ["uppercase", "lowercase", "digit", "symbol"])
+def test_incomplete_password_creates_no_account(missing, isolate_http_writes):
+    parts = {"uppercase": "A", "lowercase": "a", "digit": "1", "symbol": "!"}
+    del parts[missing]
+    password = "".join(parts.values()) * 4
+    email = f"{uuid4().hex}@example.com"
+    with TestClient(app) as client:
+        result = client.post(
+            "/api/auth/register", json={"email": email, "password": password}
+        )
+    assert result.status_code == 422
+    assert password not in result.text
+    assert (
+        isolate_http_writes.scalar(select(User.id).where(User.email_key == email))
+        is None
+    )
+
+
 @pytest.mark.parametrize(
     ("length", "status"), [(7, 422), (8, 201), (128, 201), (129, 422)]
 )

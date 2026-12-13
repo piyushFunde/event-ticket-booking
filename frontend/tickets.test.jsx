@@ -40,7 +40,10 @@ function start(role) {
       Response.json(
         {
           "/api/bookings/me": [booking],
-          "/api/bookings/b/tickets": [ticket, { ...ticket, number: "xyz" }],
+          "/api/bookings/b/tickets": [
+            { ...ticket, ordinal: 1 },
+            { ...ticket, ordinal: 2, number: "xyz" },
+          ],
           "/api/tickets/events": [{ id: "e", name: "Recital", code: "R" }],
           "/api/tickets/lookup": ticket,
           "/api/tickets/verify": { ...ticket, status: "used" },
@@ -62,6 +65,8 @@ test("owner opens separate printable tickets", async () => {
   fireEvent.click(link);
   await screen.findByText("abc");
   await screen.findByText("xyz");
+  screen.getByText("Ticket 1 of 2");
+  screen.getByText("Ticket 2 of 2");
   expect(screen.queryByText("Verify tickets")).toBeNull();
 });
 test("staff preview then admit once", async () => {

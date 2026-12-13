@@ -328,7 +328,7 @@ Remove-Item Env:VITE_API_ORIGIN
 
 ## 24. Test results and screenshots
 
-On 13 December 2026, **50 backend tests and 12 frontend tests passed**. Ruff lint, ESLint and the production build passed. Four Python files had formatting differences. See the [test report](docs/test-report.md) for warnings, checks and scope.
+On 13 December 2026, **56 backend tests and 12 frontend tests passed**. Backend statement coverage was 93%. Ruff lint, ESLint and the production build passed. Four Python files had formatting differences. The [test report](docs/test-report.md) lists all 68 automated cases and five pending manual checks.
 
 These are real Chrome screenshots of the React app using simulated booking and ticket data. The illustrated ticket numbers are fictional.
 
@@ -337,6 +337,8 @@ These are real Chrome screenshots of the React app using simulated booking and t
 ![Two printable tickets for one booking](docs/digital-tickets.png)
 
 ## My AI Usage
+
+Codex added regression tests for password complexity and staff ticket access, checked per-seat ticket labels and prepared the case-by-case report from Pytest and Vitest results.
 
 ChatGPT helped with architecture review, early development planning and review of the backend setup. Codex helped set up Git, Docker, Python, PostgreSQL and migrations. It wrote and ran tests, implemented the API and React screens, and helped debug registration, booking races, dialogs and ticket lookup. It also assisted with local demo data, administrator setup, deployment checks, archive review and this guide.
 
