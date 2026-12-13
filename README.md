@@ -341,10 +341,12 @@ These are real Chrome screenshots of the React app using simulated booking and t
 
 <img width="1917" height="837" alt="image" src="https://github.com/user-attachments/assets/388d5995-3ba3-4f4d-959f-e7f472d3b4f2" />
 
-
-![My bookings with a confirmed booking and View Ticket action](docs/my-bookings.png)
-
 ![Two printable tickets for one booking](docs/digital-tickets.png)
+
+<img width="1897" height="867" alt="image" src="https://github.com/user-attachments/assets/b6e8c59a-ad1d-4775-a0a0-443afd5a3b53" />
+
+<img width="1917" height="871" alt="image" src="https://github.com/user-attachments/assets/1a6e4a12-4140-44e5-bc0d-b9f96ebbbd97" />
+
 
 ## My AI Usage
 
