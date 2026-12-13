@@ -2,7 +2,14 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -34,3 +41,29 @@ class Booking(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     status: Mapped[str] = mapped_column(default="confirmed")
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    __table_args__ = (
+        UniqueConstraint("booking_id", "ordinal", name="uq_ticket_seat"),
+        CheckConstraint("ordinal > 0", name="ck_ticket_ordinal"),
+        CheckConstraint(
+            "status IN ('confirmed','used','cancelled')", name="ck_ticket_status"
+        ),
+        CheckConstraint(
+            "(status = 'used') = (used_at IS NOT NULL)", name="ck_ticket_usage"
+        ),
+    )
+    number: Mapped[UUID] = mapped_column(
+        primary_key=True, server_default=func.gen_random_uuid()
+    )
+    booking_id: Mapped[UUID] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE")
+    )
+    ordinal: Mapped[int]
+    status: Mapped[str] = mapped_column(default="confirmed")
+    issued_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

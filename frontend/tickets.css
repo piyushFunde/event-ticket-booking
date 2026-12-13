@@ -1,0 +1,136 @@
+nav:has(a[href="/verify"]) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 1020px) {
+  header:has(a[href="/verify"]) {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 4%;
+    gap: 10px;
+  }
+  nav:has(a[href="/verify"]) {
+    order: 3;
+    width: 100%;
+  }
+}
+.ticket-page {
+  width: min(94%, 600px);
+  margin: 32px auto;
+  overflow-wrap: anywhere;
+}
+.pass-actions,
+.pass-top,
+.pass-top div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pass-actions {
+  color: var(--accent);
+  font-weight: 700;
+}
+.pass,
+.gate {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 26px #2415490d;
+  margin: 22px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.pass-top {
+  background: #4525a3;
+  color: white;
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.pass-top span {
+  font-size: 14px;
+  border: 1px solid #ffffff70;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+.pass-top,
+.pass-body,
+.stub,
+.gate {
+  padding: clamp(18px, 4vw, 30px);
+}
+.pass-body h1,
+.gate h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.pass-body p,
+.pass-body dt,
+.stub span {
+  color: var(--muted);
+}
+.pass-body dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+.pass-body dd {
+  text-align: right;
+  font-weight: 700;
+}
+.stub {
+  background: #f8f6ff;
+  border-top: 2px dashed #cac1eb;
+}
+.stub p {
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.stub code {
+  display: block;
+  font-size: 17px;
+  font-weight: bold;
+}
+.gate label,
+.gate [role="status"],
+.gate button {
+  display: block;
+  margin-top: 20px;
+}
+.gate fieldset {
+  min-width: 0;
+}
+.gate input,
+.gate select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+@media print {
+  body:has(.pass) {
+    background: white;
+  }
+  body:has(.pass) header,
+  .pass-actions {
+    display: none;
+  }
+  .ticket-page {
+    margin: 0 auto;
+    width: 100%;
+  }
+  .pass {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .pass-top {
+    color: black;
+    background: white;
+    border-bottom: 1px solid #aaa;
+  }
+}

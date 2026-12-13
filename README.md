@@ -153,6 +153,27 @@ From the repository root, use the backend interpreter and add `-c backend/alembi
 
 ## Current development status
 
+### Digital tickets and entry
+
+Run the Alembic upgrade for each local database before using tickets. Revision
+`d17a20261213` issues one random ticket number per seat, including earlier
+bookings. Repeating the backfill preserves the original numbers and statuses.
+
+In **My bookings**, select **View Ticket** to see the passes for a confirmed
+booking. The holder is the account email. **Print tickets** opens the browser
+print dialog, where supported browsers also offer Save as PDF. Keep the numbers
+private. A cancellation invalidates every pass, and using any pass closes
+cancellation for that booking.
+
+Administrators open **Verify tickets**, select the event, enter a number and
+choose **Check ticket**. **Mark as used** rechecks eligibility under the same
+booking lock used during cancellation. Admit the attendee only after seeing
+**Entry recorded**. Staff can select events after their scheduled start.
+
+Owners use `GET /api/bookings/{booking_id}/tickets`. Staff use
+`GET /api/tickets/events`, then `POST /api/tickets/lookup` and
+`POST /api/tickets/verify` with JSON fields `event_id` and `number`.
+
 ### Run Seatline locally
 
 Use Node.js 22.17 and npm 10.9, Python 3.14.10 and Docker Desktop. Complete the backend dependency and root `.env` setup described above, including the JWT key below. From the repository root in PowerShell, run
@@ -230,6 +251,10 @@ Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` 
 Before running registration tests on a new database, run `python -m alembic -x target=test upgrade head` from `backend/`. Registration uses Argon2id with a library-generated salt. Password verification checks a candidate against the stored hash; there is no decryption key.
 
 ## My AI Usage
+
+Codex added per-seat ticket issuance, backfill, printable passes and staff
+verification. It tested competing admissions with PostgreSQL and checked the
+responsive screens in Chrome using mocked API responses.
 
 Codex implemented the React interface, Vite proxy, role response header and mocked component tests. Codex ran the backend regression suite, exercised the SPA with Chrome at three viewport widths and documented the local workflow.
 

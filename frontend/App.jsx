@@ -10,6 +10,7 @@ import {
 import { Ticket, ArrowRight, Eye, EyeOff } from "lucide-react";
 import Dashboard from "./Dashboard";
 import Landing from "./Landing";
+import { TicketPage, Verification } from "./Tickets";
 
 function Brand() {
   return (
@@ -258,6 +259,7 @@ export default function App() {
   })();
   const isAdmin = session.role === "admin" || roleFromJwt === "admin";
   if (isAdmin) pages["/admin"] = "Manage events";
+  if (isAdmin) pages["/verify"] = "Verify tickets";
   return (
     <>
       <header>
@@ -279,9 +281,10 @@ export default function App() {
           <Route
             key={url}
             path={url}
-            element={<Dashboard key={url} page={title} api={api} />}
+            element={url === "/verify" ? <Verification api={api} /> : <Dashboard key={url} page={title} api={api} />}
           />
         ))}
+        <Route path="/bookings/:id/tickets" element={<TicketPage api={api} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
