@@ -56,7 +56,10 @@ function start(role) {
 }
 test("owner opens separate printable tickets", async () => {
   start("user");
-  fireEvent.click(await screen.findByText("View Ticket"));
+  const link = await screen.findByRole("link", { name: "View Ticket" });
+  expect(link.getAttribute("href")).toBe("/bookings/b/tickets");
+  expect(link.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+  fireEvent.click(link);
   await screen.findByText("abc");
   await screen.findByText("xyz");
   expect(screen.queryByText("Verify tickets")).toBeNull();
