@@ -262,6 +262,10 @@ Run the backend from `backend/` with Python 3.14.10. Set `BOOKING_DB_TARGET=prod
 
 ## My AI Usage
 
+Codex also assisted with local demo event seeding, administrator troubleshooting and the conversation archive audit. The local helper scripts are outside the committed application. The dated JSONL files in `prompts/` continue the frontend archive through the deployment audit. Their numeric filename prefixes identify the first native message ordinal. The final-sprint brief records a request, not evidence that every submission step ran.
+
+The original ChatGPT planning and review exports are missing. Commit `864a846` credits Codex, but no matching conversation was located for that work. Local paths were redacted in the current archive files. Earlier Git revisions retain their original contents.
+
 Codex audited deployment configuration, added production settings, CORS, a database readiness probe and Vercel routing, and ran local tests and build checks. No hosted deployment was performed.
 
 Codex traced a local ticket lookup failure to an outdated API process, reran the existing ticket backfill, and tested the View Ticket link and icon.
