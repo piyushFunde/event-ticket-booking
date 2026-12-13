@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { CalendarDays, MapPin, Search, SlidersHorizontal, X, Minus, Plus, AlertTriangle } from "lucide-react";
 
 const fmt = (v) =>
@@ -113,15 +113,24 @@ function FiltersPanel({ apply, activeCount }) {
   );
 }
 
-function BookDialog({ item, close, save }) {
+function useModalDialog() {
   const dialog = useRef(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    // Close before React removes the node so the browser restores opener focus.
+    return () => element.close?.();
+  }, []);
+  return dialog;
+}
+
+function BookDialog({ item, close, save }) {
+  const dialog = useModalDialog();
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const max = item.available_seats;
   const total = Math.round(Number(item.ticket_price) * 100 * qty) / 100;
-
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -167,10 +176,9 @@ function BookDialog({ item, close, save }) {
 }
 
 function CancelDialog({ item, close, save }) {
-  const dialog = useRef(null);
+  const dialog = useModalDialog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function confirm() {
     setBusy(true);
@@ -198,11 +206,10 @@ function CancelDialog({ item, close, save }) {
 }
 
 function EventFormDialog({ item, action, close, save }) {
-  const dialog = useRef(null);
+  const dialog = useModalDialog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const edit = action === "Edit";
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -254,10 +261,9 @@ function EventFormDialog({ item, action, close, save }) {
 }
 
 function AddSeatsDialog({ item, close, save }) {
-  const dialog = useRef(null);
+  const dialog = useModalDialog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -287,10 +293,9 @@ function AddSeatsDialog({ item, close, save }) {
 }
 
 function DeleteDialog({ item, close, save }) {
-  const dialog = useRef(null);
+  const dialog = useModalDialog();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   async function confirm() {
     setBusy(true);

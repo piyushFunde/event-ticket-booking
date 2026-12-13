@@ -314,9 +314,13 @@ article {
 
 /* ── Dialogs ── */
 dialog {
+  /* Restore auto margins after the global reset so the top layer centers the dialog. */
+  position: fixed; inset: 0; margin: auto;
   background: #fff; border: none; border-radius: 18px;
-  padding: 28px; width: min(460px, 94vw);
-  max-height: 90svh; overflow-y: auto;
+  padding: clamp(16px, 5vw, 28px); width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px); overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   box-shadow: 0 20px 60px #0002;
   color: #191829;
 }
@@ -327,11 +331,12 @@ dialog::backdrop { background: #16102b80; }
 }
 .dialog-header h2 { font-size: 20px; font-weight: 700; }
 .dialog-sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
-.dialog-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .dialog-error { color: #b91c1c; font-size: 13px; margin-top: 12px; }
 
 /* Book dialog */
 .qty-box {
+  flex-wrap: wrap; gap: 8px;
   display: flex; align-items: center; justify-content: space-between;
   background: #f8f7fc; border-radius: 12px; padding: 16px 18px; margin-top: 20px;
 }
