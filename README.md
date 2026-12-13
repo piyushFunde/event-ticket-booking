@@ -195,9 +195,16 @@ Go to [http://localhost:5173](http://localhost:5173). Keep both windows running.
 
 ## Admin Account Setup and Login
 
-**Seatline has no default administrator or password.** `admin@example.com` is an example. Public registration always assigns the normal user role, even for this address. This prevents visitors from giving themselves permission to change events. The backend checks the account's role in PostgreSQL.
+**A fresh installation has no default administrator or password.** Public registration always creates a normal user, even for `admin@example.com`. The backend checks the account's role in PostgreSQL before allowing changes to events.
 
-The steps below apply to your local installation. The deployed app has a separately provisioned administrator. Admin credentials are private.
+### Deployed administrator login
+
+1. Open [Seatline sign-in](https://seatline-sooty.vercel.app/login).
+2. In **Email**, enter `admin@example.com`.
+3. In **Password**, type the password provided privately by the project owner.
+4. Select **Sign in**, then open **Manage events**.
+
+If you do not have the hosted password, follow the steps below to create a local administrator with your own password.
 
 ### 16. Start Seatline and create an administrator
 
