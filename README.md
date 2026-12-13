@@ -1,8 +1,8 @@
 # Seatline — Event Ticket Booking System
 
-**[Open the live demo](https://seatline-sooty.vercel.app/)** · [Sign in](https://seatline-sooty.vercel.app/login) · [API health check](https://seatline-api-manm.onrender.com/health)
+**[Open Seatline](https://seatline-sooty.vercel.app/)** · [Sign in](https://seatline-sooty.vercel.app/login) · [API health check](https://seatline-api-manm.onrender.com/health)
 
-Select **Create account** to try Seatline as a buyer. The demo uses a separate database, so local accounts and bookings do not appear there. The first request may take a minute while the free backend wakes up.
+Select **Create account** to try Seatline as a buyer. The deployed app uses a separate database, so local accounts and bookings do not appear there. The first request may take a minute while the free backend wakes up.
 
 ## 1. What Seatline does
 
@@ -111,9 +111,10 @@ Both keys must be 64 hexadecimal characters. If files already existed, check for
 
 ## 8. Start PostgreSQL
 
-From the root, start the development database and the separate test database.
+From the project root, run `docker compose pull db` to download the PostgreSQL image specified in `compose.yaml`. Then start the development and test databases. They share the same image but keep their data separate.
 
 ```powershell
+docker compose pull db
 docker compose up -d --wait db
 docker compose ps db
 docker compose exec -T db psql -U booking_dev -d event_ticket_booking -Atc "SELECT 1"
@@ -196,7 +197,7 @@ Go to [http://localhost:5173](http://localhost:5173). Keep both windows running.
 
 **Seatline has no default administrator or password.** `admin@example.com` is an example. Public registration always assigns the normal user role, even for this address. This prevents visitors from giving themselves permission to change events. The backend checks the account's role in PostgreSQL.
 
-The steps below apply to your local installation. The live demo has a separately provisioned administrator. Admin credentials are private.
+The steps below apply to your local installation. The deployed app has a separately provisioned administrator. Admin credentials are private.
 
 ### 16. Start Seatline and create an administrator
 
@@ -221,7 +222,7 @@ The steps below apply to your local installation. The live demo has a separately
 The command creates new accounts only. If you see `Email already registered. Use a new administrator email.`, it has left the account unchanged. If the account is already an administrator, go to step 17. For an existing normal user, choose **one** of these options in window 3.
 
 - **Keep the normal account** and repeat the command with another unused email, such as `staff@example.com`.
-- **Promote your existing local account** only if you control it and are using the default local Docker setup from steps 7–10. The [promotion helper](backend/promote_local_admin.py) uses [the local database check](backend/seed_demo.py) and changes only the role. It keeps your password and bookings. If the check fails, verify your local setup before trying again.
+- **Promote your existing local account** only if you control it and are using the default local Docker setup from steps 7–10. The [promotion helper](backend/promote_local_admin.py) checks the local database and changes only the role. It keeps your password and bookings. If the check fails, verify your local setup before trying again.
 
   ```powershell
   .\.venv\Scripts\python.exe .\promote_local_admin.py admin@example.com
@@ -252,32 +253,7 @@ The command creates new accounts only. If you see `Email already registered. Use
 
 Dates display in your browser's time zone. The interface uses Indian rupees. The API does not store a currency field.
 
-## 20. Optional local demo events
-
-A fresh database has no demo events. The included [demo script](backend/seed_demo.py) checks that it is connected to the local development cluster. **Never run it against production.** It requires the development defaults in step 7, local Docker, the migrated schema and the dev dependencies. In window 3, from `backend`, run the following.
-
-```powershell
-if (Test-Path .\seed_demo.py) {
-    .\.venv\Scripts\python.exe .\seed_demo.py
-} else {
-    Write-Host "Demo script unavailable. Add events in Manage events instead."
-}
-```
-
-The helper checks the database, user, port and Docker cluster identity. It uses a temporary administrator and the event API. Reruns skip matching codes and names without resetting seats or bookings. A conflicting name or a missing event whose date has passed stops the import.
-
-| Code | Fictional event | Category | Venue | 2027 date and time (IST) | Price | Initial seats |
-| --- | --- | --- | --- | --- | ---: | ---: |
-| SL27-NEON | Neon Nights Live | Concert | Prism Fields | 9 Jan 19:00 | ₹799 | 100 |
-| SL27-DEV | DevSummit Pune 2027 | Conference | Orchid Forum | 16 Jan 09:30 | ₹1,499 | 60 |
-| SL27-MATCH | Pune Strikers vs Mumbai Meteors | Sports | Comet Stadium | 23 Jan 18:00 | ₹499 | 2 |
-| SL27-RAIN | The Last Monsoon | Theatre | Cloudburst Playhouse | 30 Jan 19:30 | ₹650 | 35 |
-| SL27-ACOUSTIC | Acoustic Evening | Concert | Copper Strings Cafe | 6 Feb 18:30 | ₹399 | 0 |
-| SL27-AI | AI Builders Meetup | Conference | Lattice Hall | 13 Feb 10:00 | ₹999 | 150 |
-| SL27-RUN | Pune City Marathon | Sports | Sunrise Loop Park | 21 Feb 06:00 | ₹299 | 200 |
-| SL27-LAUGH | Laugh Out Loud | Theatre | Marigold Stage | 27 Feb 20:00 | ₹549 | 50 |
-
-## 21. The 11 core REST API endpoints
+## 20. The 11 core REST API endpoints
 
 Use [Swagger UI](http://127.0.0.1:8000/docs) to try these routes. Log in first and paste only the returned `access_token` into **Authorize**. The browser sends `Authorization: Bearer <token>`. Replace ID placeholders with UUIDs from earlier responses.
 
@@ -303,7 +279,7 @@ Use [Swagger UI](http://127.0.0.1:8000/docs) to try these routes. Log in first a
 
 **Additional routes.** Owners use `GET /api/bookings/{booking_id}/tickets`. Staff use `GET /api/tickets/events`, `POST /api/tickets/lookup` and `POST /api/tickets/verify`. Both staff POST requests take `event_id` and `number`. The readiness endpoint is `GET /health`.
 
-## 22. How Seatline protects bookings
+## 21. How Seatline protects bookings
 
 - **One transaction.** The API saves the booking, issues one ticket per seat and reduces availability together. If a step fails, PostgreSQL rolls back the changes.
 - **One writer at a time.** PostgreSQL locks the event row with `SELECT FOR UPDATE`. If two buyers request the last seat, the second waits and sees the new count. One succeeds and the other gets a conflict.
@@ -312,7 +288,7 @@ Use [Swagger UI](http://127.0.0.1:8000/docs) to try these routes. Log in first a
 
 Each request gets a SQLAlchemy session. The operation decides when to commit. Closing the session rolls back unfinished work. Psycopg connects to PostgreSQL and Alembic tracks schema versions.
 
-## 23. Run the tests
+## 22. Run the tests
 
 [Seatline CI](.github/workflows/ci.yml) runs on pushes and pull requests. Open **Actions → Seatline CI** on GitHub to see both jobs or start a manual run. The backend job creates a temporary PostgreSQL database, applies migrations, checks the schema and reports test coverage. The frontend job installs from the lockfile, runs ESLint and Vitest and builds the app. No deployment credentials are needed.
 
@@ -346,7 +322,7 @@ npm.cmd run build
 Remove-Item Env:VITE_API_ORIGIN
 ```
 
-## 24. Test results and screenshots
+## 23. Test results and screenshots
 
 On 13 December 2026, **56 backend tests and 12 frontend tests passed**. Backend statement coverage was 93%. Ruff lint, ESLint and the production build passed. Ruff formatting now passes for all 36 Python files. The [test report](docs/test-report.md) lists all 68 automated cases and five pending manual checks.
 
@@ -370,14 +346,14 @@ Reviewed records in [prompts](prompts/) include the [frontend sprint](prompts/co
 
 Codex-assisted commits follow the [Git attribution rules](AGENTS.md#git-attribution) and use `Co-authored-by: Codex <noreply@openai.com>`. An earlier shared address linked to an unrelated GitHub account. Historical commits were preserved.
 
-## 25. Known limitations and deployment
+## 24. Known limitations and deployment
 
 - The revised HLD/LLD was available locally. The original assessment was unavailable for an independent comparison. The 11 core routes above reflect the implementation. Treat the precise search rules and refusal to delete events with booking history as project decisions.
 - The app uses signed HS256 tokens that expire after 15 minutes. Refreshing the tab keeps the session in `sessionStorage`. Sign in again after expiry. The `X-Account-Role` login header helps choose navigation. The API checks the current database role. Passwords are hashed with Argon2id.
-- The [promotion helper](backend/promote_local_admin.py) and demo script require the default local Docker setup. The admin command's error text still mentions 15 characters. The shared registration validator enforces 8–128 characters and all four character types.
+- The [promotion helper](backend/promote_local_admin.py) requires the default local Docker setup. The admin command's error text still mentions 15 characters. The shared registration validator enforces 8–128 characters and all four character types.
 - The project has no organizer approval workflow. The sign-in photo is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
 
-### Live demo
+### Deployed application
 
 Vercel hosts the [React frontend](https://seatline-sooty.vercel.app/). Render hosts the [FastAPI service](https://seatline-api-manm.onrender.com/health) and PostgreSQL. The free database is scheduled to expire on 12 January 2027. Use fictional data for testing.
 
@@ -388,7 +364,7 @@ Vercel hosts the [React frontend](https://seatline-sooty.vercel.app/). Render ho
 3. Confirm backups and a recovery point. Run `python -m alembic -x target=production upgrade head` once before release. The Render start command is `python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. Check `/health`.
 4. **Vercel frontend.** Use `frontend`, `npm ci`, `npm run build` and output folder `dist`. Set `VITE_API_ORIGIN` to the real HTTPS backend origin without a trailing slash or path. Vite embeds this value in public JavaScript. Never put secrets in `VITE_*`. The included rewrite supports browser refreshes. Verify sign-in, deep links and booking against the hosted API before sharing it.
 
-## 26. Submission and Git bundle
+## 25. Submission and Git bundle
 
 A Git bundle carries committed history. It excludes pending edits, ignored environment files, local databases and untracked scripts. Earlier commits can still contain local paths. Keep the bundle private and review it before sending it.
 
