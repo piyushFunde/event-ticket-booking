@@ -25,9 +25,12 @@ def test_browser_origin(monkeypatch):
         }
         response = client.options("/api/events", headers=headers)
         assert response.headers["access-control-allow-origin"] == origin
-        assert "X-Account-Role" in client.get(
-            "/health", headers={"Origin": origin}
-        ).headers["access-control-expose-headers"]
+        assert (
+            "X-Account-Role"
+            in client.get("/health", headers={"Origin": origin}).headers[
+                "access-control-expose-headers"
+            ]
+        )
         headers["Origin"] = "https://other.example"
         assert client.options("/api/events", headers=headers).status_code == 400
 

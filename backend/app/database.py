@@ -13,7 +13,9 @@ class Base(DeclarativeBase):
 
 @cache
 def _session_factory(target: DatabaseTarget) -> sessionmaker[Session]:
-    engine = create_engine(load_settings(target).url, hide_parameters=True)
+    engine = create_engine(
+        load_settings(target).url, hide_parameters=True, pool_pre_ping=True
+    )
     return sessionmaker(engine)
 
 
