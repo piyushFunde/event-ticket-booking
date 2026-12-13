@@ -125,7 +125,8 @@ test("inventory conflict", async () => {
 test("cancel own booking", async () => {
   start();
   await login();
-  fireEvent.click(await screen.findByText("My bookings"));
+  await screen.findByText("Jazz");
+  fireEvent.click(screen.getByRole("link", { name: "My bookings" }));
   await click("Cancel booking");
   await click("Yes, cancel booking");
   await screen.findByText(/Booking cancelled/);
@@ -133,9 +134,11 @@ test("cancel own booking", async () => {
 test("administrator adds seats", async () => {
   const mock = start("admin");
   await login();
-  fireEvent.click(await screen.findByText("Manage events"));
   await screen.findByText("Jazz");
-  fireEvent.click(screen.getAllByText("Add seats")[0]);
+  fireEvent.click(screen.getByRole("link", { name: "Manage events" }));
+  await screen.findByRole("heading", { name: "Manage events" });
+  const rowAddButtons = await screen.findAllByRole("button", { name: "Add seats" });
+  fireEvent.click(rowAddButtons[0]);
   fill("Number of seats to add", "4");
   const addButtons = screen.getAllByRole("button", { name: "Add seats" });
   fireEvent.click(addButtons.at(-1));

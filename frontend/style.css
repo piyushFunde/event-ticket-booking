@@ -135,6 +135,12 @@ nav a.active { background: #ede9ff; color: var(--accent); }
 .auth aside p { margin: 20px 0; font-size: 18px; }
 .auth section { display: grid; place-items: center; padding: 40px 36px; }
 .auth form { width: min(100%, 400px); }
+.auth-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  text-decoration: none; margin-bottom: 18px;
+}
+.auth-back:hover { color: var(--accent); }
 .auth form .brand { display: none; }
 .auth h2 { font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.04em; }
 .auth h2 + p { color: var(--muted); margin: 10px 0 28px; }

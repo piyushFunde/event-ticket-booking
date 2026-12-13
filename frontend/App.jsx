@@ -4,10 +4,11 @@ import {
   Route,
   NavLink,
   Navigate,
+  Link,
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import { Ticket, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Ticket, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Dashboard from "./Dashboard";
 import Landing from "./Landing";
 import { TicketPage, Verification } from "./Tickets";
@@ -90,6 +91,10 @@ function Auth({ onLogin, notice }) {
       </aside>
       <section>
         <form onSubmit={submit}>
+          <Link to="/" className="auth-back">
+            <ArrowLeft size={14} />
+            Back to home
+          </Link>
           <Brand />
           <h2>{register ? "Create your account" : "Welcome back"}</h2>
           <p>

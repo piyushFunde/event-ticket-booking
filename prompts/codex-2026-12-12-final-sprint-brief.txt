@@ -1,0 +1,174 @@
+# FINAL SPRINT — Incubyte Assessment Submission Readiness
+
+Project: Seatline — Event Ticket Booking System
+
+Submission deadline: December 13, 2026, 10:00 PM IST.
+
+Current verified main commit:
+3e1398a21c4d98b2b1c34fea534952eac6ed4c6a
+
+According to the previous execution report:
+- All 11 required REST endpoints implemented.
+- 43 backend tests passed.
+- 6 frontend tests passed.
+- React frontend integrated with FastAPI.
+- Chrome browser journeys passed.
+- PostgreSQL concurrency and migration checks passed.
+- TDD history published to a private GitHub repository.
+
+## Objective
+
+Prepare a complete, reproducible and honest Incubyte submission.
+
+Do not develop optional features or refactor stable functionality unnecessarily.
+
+## 1. Audit assessment compliance
+
+Locate and inspect the original assessment document and revised HLD/LLD if available.
+
+Compare implemented functionality against every explicitly required endpoint, field, validation, UI screen, testing expectation and submission instruction.
+
+Produce a requirement-to-implementation checklist with:
+- Requirement
+- File or endpoint implementing it
+- Test or verification evidence
+- Status: verified, missing or unverified
+
+If the authoritative assessment remains unavailable, report that limitation. Do not claim complete compliance based solely on previous prompts.
+
+## 2. Final verification
+
+Run:
+- Full backend Pytest suite
+- Frontend Vitest suite
+- Ruff lint and formatting
+- ESLint
+- Frontend production build
+- pip check
+- Alembic drift check
+- Docker Compose configuration verification
+- Secret and credential checks
+- Git status and diff checks
+
+Report actual results only.
+
+Verify that the documented setup commands work.
+
+Do not modify real development records destructively.
+
+## 3. Clean-checkout reproducibility
+
+Verify that a fresh checkout can reproduce the project using only tracked files, documented prerequisites and locally supplied environment secrets.
+
+Confirm:
+- Database setup
+- Migration instructions
+- Backend startup
+- Frontend startup
+- Dependency installation
+- Test execution
+
+Do not rely on untracked source files or old local build artifacts.
+
+Report any environment-specific limitations.
+
+## 4. Documentation
+
+Finish README.md with:
+
+- Project overview
+- Features
+- Technology stack
+- Architecture overview
+- Prerequisites
+- Environment setup
+- Database initialization and migrations
+- Backend and frontend startup
+- Administrator provisioning
+- Endpoint documentation
+- Automated test commands and actual results
+- Concurrency handling explanation
+- Known limitations
+- My AI Usage section
+
+Clearly distinguish verified assessment requirements from documented design assumptions.
+
+Create a concise final test report under docs/ using real test outputs.
+
+## 5. Screenshots
+
+Review the already captured desktop, tablet and mobile screenshots.
+
+Preserve authentic browser screenshots without altering their content.
+
+Place suitable submission screenshots under a documented repository folder only after reviewing them for credentials and personal information.
+
+Investigate the previously missing tracked clipboard screenshot.
+
+Do not silently delete or restore it without understanding its purpose and privacy implications.
+
+Do not fabricate screenshots.
+
+## 6. Mandatory AI records
+
+Inventory every assessment-related AI tool and conversation.
+
+Include ChatGPT planning assistance and Codex implementation assistance where applicable.
+
+Verify that:
+- Native conversation histories are complete.
+- Required messages and original prompts are preserved.
+- AI-assisted commits carry applicable attribution trailers.
+- README accurately discloses AI usage.
+- The prompts/ directory follows the assessment instructions.
+
+The available conversation snapshots may exclude final replies and separate ChatGPT sessions.
+
+Explicitly identify missing records requiring manual export.
+
+Do not fabricate missing messages or falsely claim the record is complete.
+
+Review permitted redactions for credentials, personal information and local paths.
+
+Keep the GitHub repository private.
+
+Do not publish unreviewed conversation records.
+
+## 7. Final Git bundle
+
+After reviewing and committing all approved submission files:
+
+1. Verify the main branch is clean and pushed.
+2. Verify the full RED/GREEN commit history remains intact.
+3. Create a Git bundle containing all required branches and commits.
+4. Verify the bundle using git bundle verify.
+5. Test that the bundle can be cloned into a separate temporary directory.
+6. Verify the cloned history and required source files.
+7. Confirm that all required AI records are actually included in the chosen submission package.
+
+A Git bundle only contains committed Git content. Do not assume untracked conversation files are included.
+
+If AI archives must remain outside the repository, prepare a separate reviewed submission package only if permitted by the assessment.
+
+Do not commit credentials, force-push or rewrite history.
+
+## 8. Final submission report
+
+Provide:
+
+1. Requirements compliance matrix.
+2. Exact test totals and outcomes.
+3. Production build status.
+4. Clean-checkout verification.
+5. Documentation completeness.
+6. Screenshots inventory.
+7. AI records inventory and missing exports.
+8. Git bundle filename and verification result.
+9. Submission package contents.
+10. GitHub main commit hash.
+11. Remaining blockers or risks.
+12. Exact instructions for submitting the finished project.
+
+Do not claim that the submission was delivered unless it was actually submitted.
+
+Stop after final preparation. Do not submit externally without my approval.
