@@ -1,5 +1,9 @@
 # Seatline — Event Ticket Booking System
 
+**[Open the live demo](https://seatline-sooty.vercel.app/)** · [Sign in](https://seatline-sooty.vercel.app/login) · [API health check](https://seatline-api-manm.onrender.com/health)
+
+Select **Create account** to try Seatline as a buyer. The demo uses a separate database, so local accounts and bookings do not appear there. The first request may take a minute while the free backend wakes up.
+
 ## 1. What Seatline does
 
 Seatline is a full-stack project for the Incubyte Software Craftsperson Intern assessment. A buyer can find an event, reserve seats and keep a record of the price paid. The main engineering problem is keeping the seat count correct when people book or cancel at the same time.
@@ -11,7 +15,7 @@ Initial HLD/LLD design reference: [event-ticket-booking-design-revised.pdf](http
 - **Buyers** can register, sign in, search upcoming events, book seats, view their bookings, print tickets and cancel eligible bookings.
 - **Administrators** can also create, edit and delete events, add seats and check tickets at entry.
 
-For a first run, create two accounts with different emails. Use one to manage events and the other to try the buyer experience.
+To test both roles locally, register a buyer and follow [Admin Account Setup and Login](#admin-account-setup-and-login) with a different email.
 
 ## 3. Technology stack
 
@@ -192,6 +196,8 @@ Go to [http://localhost:5173](http://localhost:5173). Keep both windows running.
 
 **Seatline has no default administrator or password.** `admin@example.com` is an example. Public registration always assigns the normal user role, even for this address. This prevents visitors from giving themselves permission to change events. The backend checks the account's role in PostgreSQL.
 
+The steps below apply to your local installation. The live demo has a separately provisioned administrator. Admin credentials are private.
+
 ### 16. Start Seatline and create an administrator
 
 1. **Start the app.** On your first run, follow steps 7–13 to configure the databases, install dependencies and run migrations. If already set up, start Docker Desktop, then repeat steps 8, 11 and 13. Keep FastAPI and Vite running in their own windows.
@@ -356,7 +362,7 @@ Codex configured GitHub Actions for the backend and frontend, ran the local chec
 
 Codex added regression tests for password complexity and staff ticket access, checked per-seat ticket labels and prepared the case-by-case report from Pytest and Vitest results.
 
-ChatGPT helped with architecture review, early development planning and review of the backend setup. Codex helped set up Git, Docker, Python, PostgreSQL and migrations. It wrote and ran tests, implemented the API and React screens, and helped debug registration, booking races, dialogs and ticket lookup. It also assisted with local demo data, administrator setup, deployment checks, archive review and this guide.
+ChatGPT helped with architecture review, early development planning and review of the backend setup. Codex helped set up Git, Docker, Python, PostgreSQL and migrations. It wrote and ran tests, implemented the API and React screens, and helped debug registration, booking races, dialogs and ticket lookup. It also assisted with local demo data, administrator setup, archive review and this guide. Codex helped deploy Seatline on Vercel and Render, troubleshoot browser access to the API and verify the hosted administrator role.
 
 **What the history shows.** The first registration and login tests failed with 404 before their endpoints existed. Duplicate registration already returned 409 on the first run, so its test became regression coverage. These cases show why the observed failure matters when describing a TDD cycle. A second lesson came from the frontend. A production build passed while the development proxy sent a JavaScript module to FastAPI. Loading the page in Chrome exposed that difference.
 
@@ -364,14 +370,18 @@ Reviewed records in [prompts](prompts/) include the [frontend sprint](prompts/co
 
 Codex-assisted commits follow the [Git attribution rules](AGENTS.md#git-attribution) and use `Co-authored-by: Codex <noreply@openai.com>`. An earlier shared address linked to an unrelated GitHub account. Historical commits were preserved.
 
-## 25. Known limitations and optional deployment
+## 25. Known limitations and deployment
 
 - The revised HLD/LLD was available locally. The original assessment was unavailable for an independent comparison. The 11 core routes above reflect the implementation. Treat the precise search rules and refusal to delete events with booking history as project decisions.
 - The app uses signed HS256 tokens that expire after 15 minutes. Refreshing the tab keeps the session in `sessionStorage`. Sign in again after expiry. The `X-Account-Role` login header helps choose navigation. The API checks the current database role. Passwords are hashed with Argon2id.
 - The [promotion helper](backend/promote_local_admin.py) and demo script require the default local Docker setup. The admin command's error text still mentions 15 characters. The shared registration validator enforces 8–128 characters and all four character types.
-- The project has no organizer approval workflow. No live deployment is claimed. The sign-in photo is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
+- The project has no organizer approval workflow. The sign-in photo is from [Unsplash](https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3).
 
-### Optional hosting
+### Live demo
+
+Vercel hosts the [React frontend](https://seatline-sooty.vercel.app/). Render hosts the [FastAPI service](https://seatline-api-manm.onrender.com/health) and PostgreSQL. The free database is scheduled to expire on 12 January 2027. Use fictional data for testing.
+
+### Host your own instance
 
 1. **Render backend.** Use `backend`, Python 3.14.10 and pip 25.1 or newer. Install with `python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime`. These pins were tested on Windows. Linux dependency resolution was checked separately.
 2. Set `BOOKING_DB_TARGET=production` and `FRONTEND_ORIGIN` to one exact HTTPS frontend origin. Supply a fresh `JWT_SIGNING_SECRET` and separate `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` settings through the host. Use the internal PostgreSQL hostname in the same region. Production requires TLS and ignores local dotenv files.
