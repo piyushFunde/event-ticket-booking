@@ -337,6 +337,11 @@ These are real Chrome screenshots of the React app using simulated booking and t
 
 <img width="1750" height="771" alt="image" src="https://github.com/user-attachments/assets/d84acd9d-c3e4-4d94-9c13-1b426f093a2c" />
 
+<img width="1917" height="857" alt="image" src="https://github.com/user-attachments/assets/c8232722-8c58-4281-8048-e3067052d1f7" />
+
+<img width="1917" height="837" alt="image" src="https://github.com/user-attachments/assets/388d5995-3ba3-4f4d-959f-e7f472d3b4f2" />
+
+
 ![My bookings with a confirmed booking and View Ticket action](docs/my-bookings.png)
 
 ![Two printable tickets for one booking](docs/digital-tickets.png)
