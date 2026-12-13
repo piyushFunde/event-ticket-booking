@@ -201,7 +201,7 @@ Go to [http://localhost:5173](http://localhost:5173). Keep both windows running.
 
 1. Open [Seatline sign-in](https://seatline-sooty.vercel.app/login).
 2. In **Email**, enter `admin@example.com`.
-3. In **Password**, type the password provided privately by the project owner.
+3. In **Password**, `Admin@0987654321`.
 4. Select **Sign in**, then open **Manage events**.
 
 If you do not have the hosted password, follow the steps below to create a local administrator with your own password.
