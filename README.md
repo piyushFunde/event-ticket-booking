@@ -335,6 +335,8 @@ On 13 December 2026, **56 backend tests and 12 frontend tests passed**. Backend 
 
 These are real Chrome screenshots of the React app using simulated booking and ticket data. The illustrated ticket numbers are fictional.
 
+<img width="1750" height="771" alt="image" src="https://github.com/user-attachments/assets/d84acd9d-c3e4-4d94-9c13-1b426f093a2c" />
+
 ![My bookings with a confirmed booking and View Ticket action](docs/my-bookings.png)
 
 ![Two printable tickets for one booking](docs/digital-tickets.png)
