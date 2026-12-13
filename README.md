@@ -186,48 +186,58 @@ Go to [http://localhost:5173](http://localhost:5173). Keep both windows running.
 
 **Public registration always creates a normal user**, even for `admin@example.com`. An email address does not grant permissions.
 
-## 16. Create an administrator
+## Admin Account Setup and Login
 
-Open **window 3** at the root. Use this command for a **new** administrator.
+**Seatline has no default administrator or password.** `admin@example.com` is an example. Public registration always assigns the normal user role, even for this address. This prevents visitors from giving themselves permission to change events. The backend checks the account's role in PostgreSQL.
 
-```powershell
-Set-Location .\backend
-.\.venv\Scripts\python.exe -m app.provision_admin admin@example.com
-```
+### 16. Start Seatline and create an administrator
 
-Type a new password at the hidden prompt, then type it again. Use at least 15 characters with all four character types to satisfy both the validator and the command's guidance. Never pass a password on the command line. The command rejects an email already in use.
+1. **Start the app.** On your first run, follow steps 7–13 to configure the databases, install dependencies and run migrations. If already set up, start Docker Desktop, then repeat steps 8, 11 and 13. Keep FastAPI and Vite running in their own windows.
+2. **Open a third PowerShell window.** In File Explorer, open the project folder containing `compose.yaml`. Right-click an empty area and select **Open in Terminal**. Choose PowerShell and run this command to enter the backend folder.
 
-### If the address already belongs to a normal user
+   ```powershell
+   Set-Location .\backend
+   ```
 
-The reviewed local helper changes only the role of an existing account. It checks the local Docker cluster and locks the user row before changing it. The password and bookings stay intact. Run this only for an account you control, from `backend` in window 3.
+3. **Choose an unused email.** Keep your buyer account separate. Run the following command in window 3, replacing the example address if needed. If the address is already registered, see the options below.
 
-```powershell
-if ((Test-Path .\promote_local_admin.py) -and (Test-Path .\seed_demo.py)) {
-    .\.venv\Scripts\python.exe .\promote_local_admin.py admin@example.com
-} else {
-    Write-Host "Local promotion helpers are absent. Use a different new admin email."
-}
-```
+   ```powershell
+   .\.venv\Scripts\python.exe -m app.provision_admin admin@example.com
+   ```
 
-Both helpers are included in this branch. If you have an older checkout without them, keep the existing account and use `.\.venv\Scripts\python.exe -m app.provision_admin staff@example.com` for a separate, unused email instead.
+4. **Set your password.** At `Administrator password:`, type a unique password and press Enter. At `Confirm password:`, type it again and press Enter. Nothing appears while you type. Use 15–128 characters with uppercase and lowercase letters, a digit and a special character to satisfy both the command's guidance and the shared validator. Never put the password in the command itself.
+5. Wait for `Administrator account created.` You can now sign in. You do not need to register this account on the website.
 
-## 17. Open the Admin Panel
+#### If the email is already registered
 
-1. Select **Sign out** in the top navigation.
-2. Select **Sign in**. Enter `admin@example.com` and the password you chose. For a promoted account use the original password. If you created a different administrator, use that email.
-3. Look for the **Admin** badge and select **Manage events**. This is the Admin Panel. Signing in again refreshes your session after promotion.
+The command creates new accounts only. If you see `Email already registered. Use a new administrator email.`, it has left the account unchanged. If the account is already an administrator, go to step 17. For an existing normal user, choose **one** of these options in window 3.
 
-## 18. Manage events
+- **Keep the normal account** and repeat the command with another unused email, such as `staff@example.com`.
+- **Promote your existing local account** only if you control it and are using the default local Docker setup from steps 7–10. The [promotion helper](backend/promote_local_admin.py) uses [the local database check](backend/seed_demo.py) and changes only the role. It keeps your password and bookings. If the check fails, verify your local setup before trying again.
 
-1. **Create.** Scroll below the table to **Add event**. Enter a unique code such as `DEMO-01`, a name, venue, category, future date and time, ticket price and seats available. Select **Save event**.
-2. **Edit.** Select **Edit** beside the event. Change its details and select **Save event**. After a booking exists, keep the seat count unchanged here.
-3. **Add seats.** Choose **Add seats**, enter a positive whole number and confirm with **Add seats**. The event must still be upcoming.
-4. **Delete.** Choose **Delete** and then **Confirm delete**. Only events without booking history can be deleted. For practice, use a second event and keep the first for booking.
-5. **Check entry.** In **Verify tickets**, select an event, enter the ticket number and choose **Check ticket**. Choose **Mark as used** only when admitting the holder. Wait for **Entry recorded**. A ticket cannot be used twice.
+  ```powershell
+  .\.venv\Scripts\python.exe .\promote_local_admin.py admin@example.com
+  ```
+
+### 17. Sign in and open the Admin Panel
+
+1. Open [http://localhost:5173](http://localhost:5173). If already signed in, select **Sign out**. This is important after promotion because the browser still has the old session.
+2. Select **Sign in**. Enter the administrator **Email** and **Password**, then select **Sign in** again. Use the email you chose in step 16 and the password you set, or your original password after promotion.
+3. Look for the **Admin** badge in the top navigation. Select **Manage events** to open the Admin Panel at [http://localhost:5173/admin](http://localhost:5173/admin). **Verify tickets** is a separate staff screen.
+4. If you only see **Events** and **My bookings**, check which account you used. Signing up with an administrator-looking email does not grant access.
+
+### 18. Manage events and check normal user access
+
+1. **Create an event.** Scroll below the table to **Add event**. Fill in **Event code** (for example, `DEMO-01`), **Name**, **Venue**, **Category**, **Date and time**, **Ticket price (₹)** and **Seats available**. Choose a future date, a unique code and at least one seat for a booking test. Select **Save event**.
+2. **Edit details.** Select **Edit** beside the event. Change the details and select **Save event**. Use **Add seats** to increase availability.
+3. **Add seats.** For an upcoming event, select **Add seats**. Enter a positive whole number in **Number of seats to add** and select **Add seats** again. Enter the number of extra seats, not the new total.
+4. **Delete an event.** Create a second event for this test. Select **Delete**, then **Confirm delete**. Events with any booking history, including cancelled bookings, cannot be deleted.
+5. **Check entry.** In **Verify tickets**, select an event, enter a ticket number and choose **Check ticket**. Choose **Mark as used** only when admitting the holder. Wait for **Entry recorded**. A ticket cannot be used twice.
+6. **Test a normal user.** Select **Sign out**, then **Sign in** with the buyer account from step 15. If needed, use **Create account** with a different email first. Confirm that **Manage events** and **Verify tickets** are absent. Open **Events** and try booking the first event.
 
 ## 19. Search, book and cancel
 
-1. Sign out and sign in as the buyer. Open **Events**, enter a name or select a category. Open **Filters** for venue, dates and price. Select **Search**.
+1. While signed in as the buyer, open **Events**, enter a name or select a category. Open **Filters** for venue, dates and price. Select **Search**.
 2. Choose **Book tickets** on an available event. Set the quantity, review the total and select **Confirm booking**.
 3. Open **My bookings** and choose **View Ticket**. Each seat has a separate ticket. **Print tickets** opens the browser print dialog. Choose Save as PDF if available. Keep ticket numbers private.
 4. To test cancellation, use a confirmed booking before the event starts and before any ticket is used. Choose **Cancel booking**, then **Yes, cancel booking**. The seats return to inventory and the tickets become invalid.
