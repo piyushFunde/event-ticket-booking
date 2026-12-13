@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, MapPin, Search, SlidersHorizontal, X, Minus, Plus, AlertTriangle } from "lucide-react";
+import { CalendarDays, MapPin, Search, SlidersHorizontal, X, Minus, Plus, AlertTriangle, Ticket } from "lucide-react";
 
 const fmt = (v) =>
   "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -412,12 +412,18 @@ export default function Dashboard({ page, api }) {
                           <td className="td-muted">{when(item.created_at)}</td>
                           <td><StatusBadge status={item.status} /></td>
                           <td>
-                            {item.status === "confirmed" && <Link className="btn-sm" to={`/bookings/${item.id}/tickets`}>View Ticket</Link>}
+                            <div className="booking-actions">
+                            {item.status === "confirmed" && (
+                              <Link className="btn-sm view-ticket" to={`/bookings/${item.id}/tickets`}>
+                                <Ticket size={16} aria-hidden="true" /> View Ticket
+                              </Link>
+                            )}
                             {canCancel
                               ? <button className="btn-cancel" onClick={() => open({ action: "Cancel booking", item })}>Cancel booking</button>
                               : item.status === "cancelled"
                                 ? <span className="td-muted">No action needed</span>
                                 : <button className="btn-disabled" disabled>Event started</button>}
+                            </div>
                           </td>
                         </tr>
                       );

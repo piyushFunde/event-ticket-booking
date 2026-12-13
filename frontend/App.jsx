@@ -11,6 +11,7 @@ import { Ticket, ArrowRight, Eye, EyeOff } from "lucide-react";
 import Dashboard from "./Dashboard";
 import Landing from "./Landing";
 import { TicketPage, Verification } from "./Tickets";
+import { apiUrl } from "./apiUrl";
 
 function Brand() {
   return (
@@ -25,7 +26,7 @@ async function request(path, method = "GET", body, token) {
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
   if (body) headers["Content-Type"] = "application/json";
-  const response = await fetch("/api" + path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers,
     body: JSON.stringify(body),

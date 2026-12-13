@@ -134,3 +134,52 @@ nav:has(a[href="/verify"]) {
     border-bottom: 1px solid #aaa;
   }
 }
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.booking-actions .view-ticket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  border-radius: 9px;
+  color: var(--accent);
+  background: #f5f3ff;
+  border-color: #ccc3ff;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .data-table:has(.booking-actions) {
+    display: block;
+    min-width: 0;
+  }
+  .data-table:has(.booking-actions) thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .data-table:has(.booking-actions) tbody { display: block; }
+  .data-table tr:has(.booking-actions) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 16px;
+    gap: 12px;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table tr:has(.booking-actions) td {
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+  }
+  tr:has(.booking-actions) td:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  tr:has(.booking-actions) .td-center::before { content: "Tickets: "; }
+  tr:has(.booking-actions) td:nth-child(4)::before { content: "Booked on "; }
+  .booking-actions > * { flex: 1; }
+}

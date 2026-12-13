@@ -250,7 +250,21 @@ Phase 1.1 implements `POST /api/auth/register`. Send a JSON object with `email` 
 
 Before running registration tests on a new database, run `python -m alembic -x target=test upgrade head` from `backend/`. Registration uses Argon2id with a library-generated salt. Password verification checks a candidate against the stored hash; there is no decryption key.
 
+## Production configuration
+
+Build from `frontend/` with `npm ci` and `npm run build`. Set `VITE_API_ORIGIN` to the public HTTPS backend origin without a path or trailing slash. This public value is compiled into the bundle. Keep secrets out of Vite. Serve `dist/` with the included Vercel rewrite.
+
+Run the backend from `backend/` with Python 3.14.10. Set `BOOKING_DB_TARGET=production`, `FRONTEND_ORIGIN` (one HTTPS origin), a random 32-byte `JWT_SIGNING_SECRET` encoded as 64 hex digits, and separate `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` variables. Use Render's internal database hostname in the same region. Production requires TLS and ignores local dotenv files.
+
+1. Install with `python -m pip install --only-binary=:all: -c constraints-win-py314.txt --group runtime` using pip 25.1 or newer.
+2. Confirm a recovery point and run `python -m alembic -x target=production upgrade head` once before releasing the new service version.
+3. Start with `python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. Check `/health` and verify a real login from the configured frontend.
+
 ## My AI Usage
+
+Codex audited deployment configuration, added production settings, CORS, a database readiness probe and Vercel routing, and ran local tests and build checks. No hosted deployment was performed.
+
+Codex traced a local ticket lookup failure to an outdated API process, reran the existing ticket backfill, and tested the View Ticket link and icon.
 
 Codex added per-seat ticket issuance, backfill, printable passes and staff
 verification. It tested competing admissions with PostgreSQL and checked the

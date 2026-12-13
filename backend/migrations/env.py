@@ -6,9 +6,7 @@ from app.events import Event
 
 target_name = context.get_x_argument(as_dictionary=True).get("target")
 if target_name not in DatabaseTarget:
-    raise ValueError(
-        "Choose an Alembic target with -x target=development or -x target=test"
-    )
+    raise ValueError("Choose -x target=development, test or production")
 settings = load_settings(DatabaseTarget(target_name))
 
 if context.is_offline_mode():

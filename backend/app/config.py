@@ -13,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 class DatabaseTarget(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
+    PRODUCTION = "production"
 
 
 def active_target() -> DatabaseTarget:
@@ -27,11 +28,15 @@ class DatabaseSettings(BaseSettings):
         hide_input_in_errors=True,
     )
 
-    host: str = "127.0.0.1"
+    host: str = Field(default="127.0.0.1", min_length=1)
     port: int = Field(ge=1, le=65535)
     db: str = Field(min_length=1)
     user: str = Field(min_length=1)
     password: Annotated[SecretStr, Field(min_length=1)]
+
+    @property
+    def connection_options(self) -> dict[str, str]:
+        return {}
 
     @property
     def url(self) -> URL:
@@ -42,12 +47,34 @@ class DatabaseSettings(BaseSettings):
             host=self.host,
             port=self.port,
             database=self.db,
+            query=self.connection_options,
         )
+
+
+class ProductionSettings(DatabaseSettings):
+    host: str = Field(min_length=1)
+
+    @property
+    def connection_options(self) -> dict[str, str]:
+        return {"sslmode": "require", "connect_timeout": "5"}
 
 
 def load_settings(target: DatabaseTarget) -> DatabaseSettings:
     if active_target() == DatabaseTarget.TEST and target != DatabaseTarget.TEST:
         raise ValueError("A test process cannot select the development database")
+    if DatabaseTarget.PRODUCTION in (target, active_target()):
+        if target != active_target():
+            raise ValueError(
+                "Production requires matching process and database targets"
+            )
+        settings = ProductionSettings()
+        if settings.db.endswith("_test") or settings.host in {
+            "localhost",
+            "127.0.0.1",
+            "::1",
+        }:
+            raise ValueError("Expected a remote production database")
+        return settings
     is_test = target == DatabaseTarget.TEST
     env_file = PROJECT_ROOT / (".env.test" if is_test else ".env")
     settings = DatabaseSettings(_env_file=env_file)
@@ -78,6 +105,8 @@ class JwtSettings(BaseSettings):
 
 
 def jwt_settings() -> JwtSettings:
+    if active_target() == DatabaseTarget.PRODUCTION:
+        return JwtSettings(_env_prefix="JWT_")
     is_test = active_target() == DatabaseTarget.TEST
     return JwtSettings(
         _env_prefix="TEST_JWT_" if is_test else "JWT_",
