@@ -5,10 +5,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, text, update
 
 from app.authorization import current_user
-from app.booking_model import Booking
+from app.booking_model import Booking, Ticket
 from app.events import DbSession, Event, event_for_write
 from app.users import User
 
@@ -70,6 +70,14 @@ def book(
         total_price=event.ticket_price * request.tickets,
     )
     session.add(booking)
+    session.flush()
+    session.execute(
+        text("""
+        INSERT INTO tickets (booking_id, ordinal, status)
+        SELECT :booking_id, seat, 'confirmed' FROM generate_series(1, :quantity) AS seat
+    """),
+        {"booking_id": booking.id, "quantity": booking.tickets},
+    )
     return save_booking(session, booking)
 
 
@@ -95,6 +103,17 @@ def cancel(booking_id: UUID, user: CurrentUser, session: DbSession) -> BookingRe
     require_upcoming(event)
     if booking.status != "confirmed":
         raise HTTPException(409, "Booking already cancelled")
+    if session.scalar(
+        select(Ticket.number)
+        .where(Ticket.booking_id == booking_id, Ticket.status == "used")
+        .limit(1)
+    ):
+        raise HTTPException(409, "A ticket has already been used")
+    session.execute(
+        update(Ticket)
+        .where(Ticket.booking_id == booking_id, Ticket.status == "confirmed")
+        .values(status="cancelled")
+    )
     booking.status = "cancelled"
     event.available_seats += booking.tickets
     return save_booking(session, booking)

@@ -19,7 +19,9 @@ def new_user(role="user"):
 
 
 def headers(user):
-    return {"Authorization": "Bearer " + access_token(user.id, user.role, jwt_settings())}
+    return {
+        "Authorization": "Bearer " + access_token(user.id, user.role, jwt_settings())
+    }
 
 
 def new_event(seats=2):
@@ -159,7 +161,74 @@ def test_only_admin_can_add_valid_seats(inventory):
     )
 
 
-@pytest.mark.parametrize("scenario", ["last_seat", "cancel_twice", "add_and_book"])
+def test_per_seat_entry_and_ownership(inventory):
+    client, event, owner, other, admin, session = inventory
+    booking = client.post(
+        f"/api/events/{event.id}/book", json={"tickets": 2}, headers=owner
+    ).json()
+    path = f"/api/bookings/{booking['id']}"
+    response = client.get(path + "/tickets", headers=owner)
+    assert response.status_code == 200
+    tickets = response.json()
+    assert len(tickets) == len({t["number"] for t in tickets}) == 2
+    assert all(
+        t["status"] == "confirmed" and t["holder"].endswith("@example.com")
+        for t in tickets
+    )
+    assert client.get(path + "/tickets", headers=other).status_code == 404
+    assert client.get(path + "/tickets").status_code == 401
+    data = {"event_id": str(event.id), "number": tickets[0]["number"]}
+    verify = "/api/tickets/verify"
+    assert client.post(verify, json=data, headers=owner).status_code == 403
+    assert client.post(verify, json=data).status_code == 401
+    assert (
+        client.post(
+            verify, json=data | {"number": str(uuid4())}, headers=admin
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            verify, json=data | {"event_id": str(uuid4())}, headers=admin
+        ).status_code
+        == 409
+    )
+    preview = client.post("/api/tickets/lookup", json=data, headers=admin).json()
+    assert preview["status"] == "confirmed" and preview["event_name"] == event.name
+    assert client.post(verify, json=data, headers=admin).json()["status"] == "used"
+    assert client.post(verify, json=data, headers=admin).status_code == 409
+    assert client.post(path + "/cancel", headers=owner).status_code == 409
+    session.refresh(event)
+    assert event.available_seats == 0
+    assert [
+        t["status"] for t in client.get(path + "/tickets", headers=owner).json()
+    ] == ["used", "confirmed"]
+
+
+def test_cancel_invalidates_every_ticket(inventory):
+    client, event, owner, _, admin, _ = inventory
+    booking = client.post(
+        f"/api/events/{event.id}/book", json={"tickets": 2}, headers=owner
+    ).json()
+    path = f"/api/bookings/{booking['id']}"
+    response = client.get(path + "/tickets", headers=owner)
+    assert response.status_code == 200
+    assert client.post(path + "/cancel", headers=owner).status_code == 200
+    for ticket in response.json():
+        data = {"number": ticket["number"], "event_id": str(event.id)}
+        assert (
+            client.post("/api/tickets/verify", json=data, headers=admin).status_code
+            == 409
+        )
+    assert all(
+        t["number"] is None and t["status"] == "cancelled"
+        for t in client.get(path + "/tickets", headers=owner).json()
+    )
+
+
+@pytest.mark.parametrize(
+    "scenario", ["last_seat", "cancel_twice", "add_and_book", "verify_twice"]
+)
 def test_concurrent_inventory_changes(scenario, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from contextlib import contextmanager
@@ -183,6 +252,20 @@ def test_concurrent_inventory_changes(scenario, monkeypatch):
     purchase = (path + "/book", owner, {"tickets": 1})
     try:
         requests = [purchase, (path + "/book", other, {"tickets": 1})]
+        if scenario == "verify_twice":
+            with TestClient(app) as client:
+                result = client.post(path + "/book", headers=owner, json={"tickets": 1})
+                issued = client.get(
+                    f"/api/bookings/{result.json()['id']}/tickets", headers=owner
+                )
+                assert issued.status_code == 200
+            requests = [
+                (
+                    "/api/tickets/verify",
+                    admin,
+                    {"event_id": str(event_id), "number": issued.json()[0]["number"]},
+                )
+            ] * 2
         if scenario == "cancel_twice":
             with TestClient(app) as client:
                 result = client.post(path + "/book", headers=owner, json={"tickets": 1})
@@ -213,6 +296,7 @@ def test_concurrent_inventory_changes(scenario, monkeypatch):
             statuses = sorted(pool.map(submit, requests))
         assert len(set(pids)) == 2
         expected = {
+            "verify_twice": ([200, 409], 0, "confirmed"),
             "last_seat": ([201, 409], 0, "confirmed"),
             "cancel_twice": ([200, 409], 1, "cancelled"),
             "add_and_book": ([200, 201], 5, "confirmed"),
